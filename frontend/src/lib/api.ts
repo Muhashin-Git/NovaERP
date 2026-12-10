@@ -1,4 +1,6 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"
+).replace(/\/+$/, "");
 
 export const AUTH_TOKEN_KEY = "novaerp_access_token";
 export const REFRESH_TOKEN_KEY = "novaerp_refresh_token";

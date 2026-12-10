@@ -1,4 +1,4 @@
-from urllib.parse import quote_plus
+from urllib.parse import parse_qsl, quote_plus, urlencode, urlsplit, urlunsplit
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -7,11 +7,17 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     API_V1_PREFIX: str = "/api/v1"
 
+    # Cloud / Neon PostgreSQL connection string (takes priority when set)
+    DATABASE_URL: str = ""
+    POSTGRES_URL: str = ""
+
+    # Local PostgreSQL fallback configuration
     DB_HOST: str = "localhost"
     DB_PORT: int = 5432
     DB_NAME: str = "novaerp"
     DB_USER: str = "postgres"
     DB_PASSWORD: str = "Mu123456#"
+    DB_SSLMODE: str = ""
 
     SECRET_KEY: str = "novaerp-super-secret-jwt-key-change-in-production-2026"
     ALGORITHM: str = "HS256"
@@ -31,6 +37,7 @@ class Settings(BaseSettings):
     SMTP_USE_TLS: bool = True
 
     FRONTEND_URL: str = "http://localhost:3000"
+    CORS_ORIGINS: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -39,13 +46,53 @@ class Settings(BaseSettings):
     )
 
     @property
+    def uses_external_database_url(self) -> bool:
+        return bool((self.DATABASE_URL or self.POSTGRES_URL).strip())
+
+    @property
     def database_url(self) -> str:
+        raw_url = (self.DATABASE_URL or self.POSTGRES_URL).strip()
+        if raw_url:
+            if raw_url.startswith("postgres://"):
+                raw_url = "postgresql+psycopg2://" + raw_url[len("postgres://") :]
+            elif raw_url.startswith("postgresql://"):
+                raw_url = "postgresql+psycopg2://" + raw_url[len("postgresql://") :]
+
+            parts = urlsplit(raw_url)
+            query = dict(parse_qsl(parts.query, keep_blank_values=True))
+            if "sslmode" not in query:
+                if self.DB_SSLMODE:
+                    query["sslmode"] = self.DB_SSLMODE
+                elif parts.hostname and "neon.tech" in parts.hostname:
+                    query["sslmode"] = "require"
+            return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+
         encoded_user = quote_plus(self.DB_USER)
         encoded_pass = quote_plus(self.DB_PASSWORD)
-        return (
+        url = (
             f"postgresql+psycopg2://{encoded_user}:{encoded_pass}"
             f"@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
         )
+        if self.DB_SSLMODE:
+            url = f"{url}?sslmode={quote_plus(self.DB_SSLMODE)}"
+        return url
+
+    @property
+    def cors_origins(self) -> list[str]:
+        raw_origins = [
+            self.FRONTEND_URL,
+            *(item.strip() for item in self.CORS_ORIGINS.split(",") if item.strip()),
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ]
+        seen: set[str] = set()
+        origins: list[str] = []
+        for origin in raw_origins:
+            cleaned = origin.strip().rstrip("/")
+            if cleaned and cleaned not in seen:
+                seen.add(cleaned)
+                origins.append(cleaned)
+        return origins
 
 
 settings = Settings()

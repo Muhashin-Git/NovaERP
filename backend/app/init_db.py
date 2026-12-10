@@ -6,6 +6,10 @@ from app.models import Company, User
 
 
 def ensure_database_exists():
+    if settings.uses_external_database_url:
+        print("[DB] Managed DATABASE_URL detected (e.g. Neon); skipping CREATE DATABASE.")
+        return
+
     conn = psycopg2.connect(
         host=settings.DB_HOST,
         port=settings.DB_PORT,
