@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- Soft Apple Pearl-Indigo Daylight Base -->
+    <linearGradient id="lightBase" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc" />
+      <stop offset="48%" stop-color="#eef2ff" />
+      <stop offset="100%" stop-color="#e0f2fe" />
+    </linearGradient>
+
+    <radialGradient id="lightGlow1" cx="18%" cy="24%" r="48%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.22" />
+      <stop offset="55%" stop-color="#818cf8" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0" />
+    </radialGradient>
+
+    <radialGradient id="lightGlow2" cx="84%" cy="76%" r="46%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.20" />
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+    </radialGradient>
+
+    <linearGradient id="lightRibbon1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.16" />
+      <stop offset="50%" stop-color="#3b82f6" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.03" />
+    </linearGradient>
+
+    <linearGradient id="lightRibbon2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.14" />
+      <stop offset="60%" stop-color="#6366f1" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.01" />
+    </linearGradient>
+
+    <linearGradient id="lightGrid" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.02" />
+      <stop offset="50%" stop-color="#4f46e5" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.02" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#lightBase)" />
+  <rect width="1920" height="1080" fill="url(#lightGlow1)" />
+  <rect width="1920" height="1080" fill="url(#lightGlow2)" />
+
+  <!-- Subtle Architectural Grid -->
+  <g stroke="url(#lightGrid)" stroke-width="1" fill="none">
+    <path d="M0 180 H1920 M0 360 H1920 M0 540 H1920 M0 720 H1920 M0 900 H1920" />
+    <path d="M240 0 V1080 M480 0 V1080 M720 0 V1080 M960 0 V1080 M1200 0 V1080 M1440 0 V1080 M1680 0 V1080" />
+  </g>
+
+  <!-- Flowing Translucent Ribbons -->
+  <path
+    d="M-120,760 C260,520 520,860 920,610 C1280,385 1560,510 2040,210 L2040,420 C1580,690 1280,580 900,800 C500,1030 220,730 -120,960 Z"
+    fill="url(#lightRibbon1)"
+  />
+  <path
+    d="M-80,320 C340,140 620,440 1040,240 C1380,80 1650,240 2020,80 L2020,230 C1640,390 1370,220 1020,390 C610,590 320,310 -80,470 Z"
+    fill="url(#lightRibbon2)"
+  />
+
+  <!-- Crisp Accent Arcs -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M-100,780 C320,540 580,840 960,590 C1340,340 1580,490 2020,200" stroke="#4f46e5" stroke-opacity="0.22" stroke-width="1.8" />
+    <path d="M-100,820 C340,590 610,880 990,640 C1370,400 1610,530 2020,260" stroke="#0284c7" stroke-opacity="0.18" stroke-width="1.3" />
+  </g>
+
+  <!-- Subtle Isometric Glass Prisms -->
+  <g opacity="0.9">
+    <polygon points="210,160 320,220 210,280 100,220" fill="#ffffff" fill-opacity="0.55" stroke="#6366f1" stroke-opacity="0.22" stroke-width="1.2" />
+    <polygon points="100,220 210,280 210,380 100,320" fill="#6366f1" fill-opacity="0.06" stroke="#6366f1" stroke-opacity="0.14" stroke-width="1" />
+    <polygon points="320,220 210,280 210,380 320,320" fill="#0ea5e9" fill-opacity="0.05" stroke="#0ea5e9" stroke-opacity="0.14" stroke-width="1" />
+
+    <polygon points="1640,680 1770,750 1640,820 1510,750" fill="#ffffff" fill-opacity="0.55" stroke="#0284c7" stroke-opacity="0.22" stroke-width="1.2" />
+    <polygon points="1510,750 1640,820 1640,940 1510,870" fill="#4f46e5" fill-opacity="0.05" stroke="#4f46e5" stroke-opacity="0.14" stroke-width="1" />
+    <polygon points="1770,750 1640,820 1640,940 1770,870" fill="#0284c7" fill-opacity="0.06" stroke="#0284c7" stroke-opacity="0.15" stroke-width="1" />
+  </g>
+
+  <!-- Subtle Nodes -->
+  <g>
+    <circle cx="240" cy="180" r="3.5" fill="#4f46e5" opacity="0.45" />
+    <circle cx="960" cy="540" r="4" fill="#0284c7" opacity="0.45" />
+    <circle cx="1440" cy="360" r="3.5" fill="#4f46e5" opacity="0.4" />
+  </g>
+</svg>

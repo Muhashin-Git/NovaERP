@@ -1,0 +1,6 @@
+cd d:\GitHub_Projects\NovaERP\backend
+.\.venv\Scripts\uvicorn app.main:app --reload --port 8000
+
+
+cd d:\GitHub_Projects\NovaERP\frontend
+npm run dev
