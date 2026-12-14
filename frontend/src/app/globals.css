@@ -6,41 +6,95 @@
   html {
     scroll-behavior: smooth;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    @apply bg-[#f4f6fb] text-slate-900 dark:bg-[#031410] dark:text-emerald-50 antialiased transition-colors duration-200;
+    @apply bg-[#f4f7fc] text-slate-900 dark:bg-[#040d0a] dark:text-slate-100 antialiased transition-colors duration-200;
+  }
+
+  html[data-density="compact"] {
+    font-size: 14.5px;
   }
 }
 
-/* Sapphire Glass (light) & Bangla Emerald Glass (dark) architectural surfaces */
+/* ================================================================
+   NovaERP Commerce OS — Architectural Surface Hierarchy
+   Harmonized with Login Page:
+   Light: Porcelain (#f4f7fc) + Pure White + Sapphire-Indigo
+   Dark: Deep Obsidian (#040d0a) + Emerald-Glass (#081b16)
+   ================================================================ */
+
 .surface-card {
-  @apply relative bg-white/90 dark:bg-[#07241c]/90 backdrop-blur-xl border border-slate-200/80 dark:border-emerald-300/[0.11] shadow-[0_8px_30px_-14px_rgba(15,23,42,0.08),0_1px_2px_rgba(15,23,42,0.03)] dark:shadow-[0_14px_38px_-14px_rgba(0,12,8,0.62)] ring-1 ring-inset ring-white/70 dark:ring-emerald-200/[0.05];
+  @apply relative bg-white/95 dark:bg-[#081b16]/90 backdrop-blur-xl border border-slate-200/85 dark:border-emerald-300/[0.11] shadow-card-sm dark:shadow-card-dark ring-1 ring-inset ring-white/80 dark:ring-emerald-200/[0.04];
 }
 
 .surface-card-hover {
-  @apply surface-card transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300/80 dark:hover:border-emerald-400/35 hover:shadow-[0_18px_40px_-16px_rgba(79,70,229,0.16),0_2px_6px_rgba(15,23,42,0.04)] dark:hover:shadow-[0_20px_48px_-16px_rgba(0,16,11,0.82)];
+  @apply surface-card transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300/85 dark:hover:border-emerald-400/30 hover:shadow-[0_16px_36px_-14px_rgba(79,70,229,0.14),0_2px_6px_rgba(15,23,42,0.04)] dark:hover:shadow-[0_20px_44px_-14px_rgba(0,12,8,0.85)];
+}
+
+.surface-subtle {
+  @apply bg-slate-50/85 dark:bg-emerald-300/[0.04] border border-slate-200/75 dark:border-emerald-300/[0.09];
 }
 
 .glass-panel {
-  @apply bg-white/85 dark:bg-[#061f18]/90 backdrop-blur-2xl border border-slate-200/80 dark:border-emerald-300/[0.10];
+  @apply bg-white/90 dark:bg-[#05110e]/90 backdrop-blur-2xl border border-slate-200/80 dark:border-emerald-300/[0.09];
 }
 
 .glass-elevated {
-  @apply bg-white/95 dark:bg-[#082920]/95 backdrop-blur-2xl border border-slate-200/85 dark:border-emerald-300/[0.14] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.18),0_4px_16px_-4px_rgba(15,23,42,0.06)] dark:shadow-[0_28px_72px_-16px_rgba(0,10,7,0.88)] ring-1 ring-inset ring-white/70 dark:ring-emerald-200/[0.06];
+  @apply bg-white/95 dark:bg-[#09201a]/95 backdrop-blur-2xl border border-slate-200/90 dark:border-emerald-300/[0.14] shadow-[0_24px_64px_-16px_rgba(15,23,42,0.16),0_4px_16px_-4px_rgba(15,23,42,0.06)] dark:shadow-[0_28px_72px_-16px_rgba(0,8,6,0.92)] ring-1 ring-inset ring-white/80 dark:ring-emerald-200/[0.06];
 }
 
+/* Ambient workspace backdrop matching Login Commerce OS stage */
 .workspace-ambient {
   background-image:
-    radial-gradient(900px 420px at 14% -8%, rgba(99, 102, 241, 0.11), transparent 62%),
-    radial-gradient(760px 380px at 88% 0%, rgba(56, 189, 248, 0.10), transparent 60%);
+    radial-gradient(920px 440px at 12% -6%, rgba(99, 102, 241, 0.09), transparent 60%),
+    radial-gradient(740px 360px at 90% -2%, rgba(14, 165, 233, 0.08), transparent 58%),
+    radial-gradient(rgba(79, 70, 229, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
 }
 
 .dark .workspace-ambient {
   background-image:
-    radial-gradient(960px 460px at 14% -8%, rgba(0, 106, 78, 0.36), transparent 64%),
-    radial-gradient(780px 400px at 88% 0%, rgba(16, 185, 129, 0.18), transparent 60%),
-    radial-gradient(640px 340px at 52% 105%, rgba(20, 184, 166, 0.10), transparent 62%);
+    radial-gradient(960px 460px at 14% -8%, rgba(0, 106, 78, 0.28), transparent 62%),
+    radial-gradient(780px 400px at 88% 0%, rgba(16, 185, 129, 0.14), transparent 58%),
+    radial-gradient(640px 340px at 52% 105%, rgba(20, 184, 166, 0.08), transparent 62%),
+    radial-gradient(rgba(110, 231, 183, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+}
+
+/* Precision hairline top highlight */
+.top-sheen {
+  @apply pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/40 dark:via-emerald-400/45 to-transparent;
+}
+
+/* Keyboard keycap styling */
+.kbd-chip {
+  @apply inline-flex items-center justify-center gap-0.5 rounded-md border border-slate-200/90 dark:border-emerald-300/15 bg-slate-50/90 dark:bg-emerald-300/[0.07] px-1.5 py-0.5 text-[10px] font-mono font-medium text-slate-500 dark:text-emerald-200/75 shadow-[0_1px_0_rgba(15,23,42,0.05)];
+}
+
+/* Skeleton shimmer */
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.09) 25%,
+    rgba(148, 163, 184, 0.18) 50%,
+    rgba(148, 163, 184, 0.09) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(16, 185, 129, 0.05) 25%,
+    rgba(16, 185, 129, 0.12) 50%,
+    rgba(16, 185, 129, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
 }
 
 /* Crisp custom scrollbar */
@@ -54,9 +108,9 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-300/80 dark:bg-emerald-400/20 rounded-full;
+  @apply bg-slate-300/75 dark:bg-emerald-400/20 rounded-full;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-slate-400 dark:bg-emerald-400/35;
+  @apply bg-slate-400/90 dark:bg-emerald-400/35;
 }

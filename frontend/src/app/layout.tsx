@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
-import { ThemeProvider } from "@/components/ThemeProvider";
+import { ThemeProvider } from "@/providers/ThemeProvider";
+import { ToastProvider } from "@/providers/ToastProvider";
 import "./globals.css";
 
 const inter = Inter({
@@ -16,9 +17,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NovaERP | Modern Enterprise Workspace",
+  title: "NovaERP | Commerce OS — Inventory, Sales, Payments & E-Commerce",
   description:
-    "Modern Next.js + FastAPI + PostgreSQL enterprise workspace with Device-Aware Email OTP Authentication.",
+    "Unified enterprise platform for Inventory, Sales, Payments, and E-Commerce with Zero-Trust Device-Aware Email OTP Authentication.",
 };
 
 export default function RootLayout({
@@ -33,7 +34,9 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="font-sans selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:bg-emerald-500/30 dark:selection:text-emerald-200">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
