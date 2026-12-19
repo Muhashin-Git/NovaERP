@@ -70,4 +70,4 @@ export interface WorkspaceStats {
   latestEventStatus?: string;
 }
 
-export type CommerceModuleKey = "inventory" | "sales" | "payments" | "ecommerce";
+export type CommerceModuleKey = "sales" | "payments" | "ecommerce";

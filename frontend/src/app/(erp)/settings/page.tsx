@@ -190,7 +190,7 @@ export default function SettingsPage() {
             {[
               { label: "Company Name", value: companyName },
               { label: "Tenant Number", value: `#${profile?.company_no ?? 1}`, mono: true },
-              { label: "Commerce Suite", value: "Inventory · Sales · Payments · E-Commerce" },
+              { label: "Commerce Suite", value: "Sales · Payments · E-Commerce" },
               { label: "Database Engine", value: "PostgreSQL · Audit Enforced" },
             ].map((row) => (
               <div key={row.label} className="py-3 flex items-center justify-between gap-3">

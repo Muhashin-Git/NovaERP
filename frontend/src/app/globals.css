@@ -114,3 +114,16 @@
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-slate-400/90 dark:bg-emerald-400/35;
 }
+
+/* Ultra-clean narrow scrollbar for Sidebar navigation */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  @apply bg-slate-300/55 dark:bg-emerald-400/15 rounded-full;
+}
+
+.sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  @apply bg-slate-300/90 dark:bg-emerald-400/30;
+}

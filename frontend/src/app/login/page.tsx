@@ -5,10 +5,10 @@ import CommerceShowcase from "@/components/auth/CommerceShowcase";
 import LoginFormPanel from "@/components/auth/LoginFormPanel";
 import type { CommerceModuleKey } from "@/types";
 
-const MODULE_ORDER: CommerceModuleKey[] = ["inventory", "sales", "payments", "ecommerce"];
+const MODULE_ORDER: CommerceModuleKey[] = ["sales", "payments", "ecommerce"];
 
 export default function LoginPage() {
-  const [activeModuleId, setActiveModuleId] = useState<CommerceModuleKey>("inventory");
+  const [activeModuleId, setActiveModuleId] = useState<CommerceModuleKey>("sales");
   const [autoCyclePaused, setAutoCyclePaused] = useState(false);
   const [timezone, setTimezone] = useState("UTC");
 

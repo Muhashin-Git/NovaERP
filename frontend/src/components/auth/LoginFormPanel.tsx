@@ -414,7 +414,7 @@ export default function LoginFormPanel({
                     Sign in to your store
                   </h2>
                   <p className="mt-1 text-[13px] text-slate-500 dark:text-emerald-100/65 leading-relaxed">
-                    Enter your workspace credentials to manage inventory, sales, payments, and e-commerce.
+                    Enter your workspace credentials to manage sales, payments, and e-commerce.
                   </p>
                 </div>
 
@@ -589,7 +589,7 @@ export default function LoginFormPanel({
                   <div className="text-[11px] font-medium text-slate-400 dark:text-emerald-200/50 mb-3">
                     One sign-in unlocks your full commerce stack
                   </div>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     {COMMERCE_MODULES.map((m) => (
                       <button
                         key={m.id}

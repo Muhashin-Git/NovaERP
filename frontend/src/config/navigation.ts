@@ -1,14 +1,16 @@
 import {
   Activity,
+  Boxes,
+  ClipboardList,
   CreditCard,
   LayoutDashboard,
   LucideIcon,
-  Package,
   Settings,
   ShieldCheck,
   ShoppingBag,
   TrendingUp,
 } from "lucide-react";
+import type { ErpModuleKey } from "@/modules/shared/types";
 
 export interface NavItem {
   href: string;
@@ -20,6 +22,7 @@ export interface NavItem {
   shortcut: string;
   chordKey: string;
   badgeKey?: "devices" | "events";
+  moduleKey?: ErpModuleKey;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -34,14 +37,26 @@ export const NAV_ITEMS: NavItem[] = [
     chordKey: "d",
   },
   {
-    href: "/inventory",
-    label: "Inventory",
-    shortLabel: "Inventory",
-    desc: "Multi-warehouse SKU stock control & reorder triggers",
+    href: "/material-management",
+    label: "Material Management",
+    shortLabel: "Materials",
+    desc: "Stores, requisitions, QA stock posting, audits & reports",
     section: "Commerce OS",
-    icon: Package,
-    shortcut: "G I",
-    chordKey: "i",
+    icon: Boxes,
+    shortcut: "G T",
+    chordKey: "t",
+    moduleKey: "material-management",
+  },
+  {
+    href: "/procurement",
+    label: "Procurement",
+    shortLabel: "Procurement",
+    desc: "RFQs, quotation comparison, PO verify, invoices & ledgers",
+    section: "Commerce OS",
+    icon: ClipboardList,
+    shortcut: "G R",
+    chordKey: "r",
+    moduleKey: "procurement",
   },
   {
     href: "/sales",
@@ -67,7 +82,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/ecommerce",
     label: "E-Commerce",
     shortLabel: "E-Commerce",
-    desc: "Online storefronts, cart stock locks & fulfillment",
+    desc: "Online storefronts, order sync & fulfillment",
     section: "Commerce OS",
     icon: ShoppingBag,
     shortcut: "G E",

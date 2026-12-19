@@ -17,9 +17,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NovaERP | Commerce OS — Inventory, Sales, Payments & E-Commerce",
+  title: "NovaERP | Commerce OS — Sales, Payments & E-Commerce",
   description:
-    "Unified enterprise platform for Inventory, Sales, Payments, and E-Commerce with Zero-Trust Device-Aware Email OTP Authentication.",
+    "Unified enterprise platform for Sales, Payments, and E-Commerce with Zero-Trust Device-Aware Email OTP Authentication.",
 };
 
 export default function RootLayout({

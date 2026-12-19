@@ -2,7 +2,7 @@
 
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Boxes, Layers, Sparkles, Wallet } from "lucide-react";
+import { ArrowUpRight, Layers, Sparkles, TrendingUp, Wallet } from "lucide-react";
 import { COMMERCE_MODULES, COMMERCE_MODULE_MAP } from "@/config/commerce";
 import { EASE_CURVE, SPRING_SNAPPY } from "@/config/motion";
 import { useTheme } from "@/providers/ThemeProvider";
@@ -60,7 +60,7 @@ export default function CommerceShowcase({
               </span>
             </div>
             <p className="text-[11.5px] text-slate-500 dark:text-emerald-200/60">
-              Inventory · Sales · Payments · E-Commerce
+              Sales · Payments · E-Commerce
             </p>
           </div>
         </div>
@@ -80,15 +80,15 @@ export default function CommerceShowcase({
           <h1 className="text-[32px] xl:text-[40px] font-bold tracking-[-0.03em] leading-[1.08] text-slate-950 dark:text-white">
             One intelligent hub for{" "}
             <span className="bg-gradient-to-r from-indigo-600 via-blue-600 to-sky-500 dark:from-emerald-300 dark:via-teal-300 dark:to-emerald-400 bg-clip-text text-transparent">
-              every sale, stock &amp; payment.
+              every sale, storefront &amp; payment.
             </span>
           </h1>
           <p className="mt-2.5 text-[14px] text-slate-600 dark:text-emerald-100/70 leading-relaxed max-w-lg">
-            Unify multi-warehouse inventory, omnichannel sales, instant payment settlements, and storefront fulfillment inside one zero-trust workspace.
+            Unify omnichannel sales, instant payment settlements, and storefront fulfillment inside one zero-trust workspace.
           </p>
         </div>
 
-        {/* 4-Module Switcher */}
+        {/* 3-Module Switcher */}
         <div
           onMouseEnter={onPauseCycle}
           className="mt-5 inline-flex flex-wrap items-center gap-1.5 rounded-2xl bg-white/80 dark:bg-[#081d17]/85 border border-slate-200/85 dark:border-emerald-300/[0.12] p-1.5 backdrop-blur-xl shadow-xs"
@@ -216,8 +216,8 @@ export default function CommerceShowcase({
       <div className="relative z-10 flex items-center justify-between gap-4 text-[11.5px] text-slate-500 dark:text-emerald-200/55">
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <Boxes className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300" />
-            Multi-Warehouse Ready
+            <TrendingUp className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300" />
+            Omnichannel POS Ready
           </span>
           <span className="inline-flex items-center gap-1.5 font-medium">
             <Wallet className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300" />

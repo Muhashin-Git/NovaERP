@@ -29,6 +29,7 @@ import {
 import { getNavByPath, NAV_ITEMS } from "@/config/navigation";
 import { EASE_CURVE } from "@/config/motion";
 import { getInitials } from "@/lib/format";
+import { findErpScreenByPath } from "@/modules/shared/registry";
 import { useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -97,6 +98,7 @@ export default function TopBar({
   }, []);
 
   const currentNav = getNavByPath(pathname);
+  const erpMatch = findErpScreenByPath(pathname);
   const CurrentIcon = currentNav.icon;
   const initials = getInitials(user?.full_name);
 
@@ -174,18 +176,28 @@ export default function TopBar({
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[12.5px] leading-tight">
               <Link
-                href="/dashboard"
-                className="text-slate-400 dark:text-emerald-200/55 hover:text-slate-700 dark:hover:text-emerald-100 hidden md:inline transition-colors"
+                href={erpMatch?.screen ? erpMatch.moduleDef.href : "/dashboard"}
+                className="text-slate-400 dark:text-emerald-200/55 hover:text-slate-700 dark:hover:text-emerald-100 hidden md:inline transition-colors truncate"
               >
-                {currentNav.section}
+                {erpMatch?.screen ? erpMatch.moduleDef.label : currentNav.section}
               </Link>
               <ChevronRight className="h-3 w-3 text-slate-300 dark:text-emerald-300/35 hidden md:inline shrink-0" />
+              {erpMatch?.screen && (
+                <>
+                  <span className="text-slate-400 dark:text-emerald-200/55 hidden xl:inline shrink-0">
+                    {erpMatch.screen.subGroup
+                      ? `${erpMatch.screen.group} · ${erpMatch.screen.subGroup}`
+                      : erpMatch.screen.group}
+                  </span>
+                  <ChevronRight className="h-3 w-3 text-slate-300 dark:text-emerald-300/35 hidden xl:inline shrink-0" />
+                </>
+              )}
               <span className="font-semibold text-slate-900 dark:text-emerald-50 truncate">
-                {currentNav.label}
+                {erpMatch?.screen ? erpMatch.screen.label : currentNav.label}
               </span>
             </div>
             <p className="hidden xl:block text-[11px] text-slate-400 dark:text-emerald-200/50 truncate leading-tight mt-0.5">
-              {currentNav.desc}
+              {erpMatch?.screen ? erpMatch.screen.description : currentNav.desc}
             </p>
           </div>
         </div>

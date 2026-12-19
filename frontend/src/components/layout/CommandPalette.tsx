@@ -6,6 +6,9 @@ import {
   ArrowRight,
   Copy,
   CornerDownLeft,
+  FileBarChart2,
+  FileSpreadsheet,
+  FolderCog,
   Keyboard,
   LogOut,
   Monitor,
@@ -17,11 +20,12 @@ import {
 } from "lucide-react";
 import { NAV_ITEMS } from "@/config/navigation";
 import { EASE_CURVE } from "@/config/motion";
+import { ALL_ERP_SCREENS, ERP_MODULE_MAP } from "@/modules/shared/registry";
 import type { ThemePreference, UiDensity } from "@/providers/ThemeProvider";
 
 interface CommandAction {
   id: string;
-  group: "Navigation" | "Quick Actions" | "Appearance";
+  group: "Navigation" | "ERP Screens" | "Quick Actions" | "Appearance";
   label: string;
   desc: string;
   shortcut?: string;
@@ -184,7 +188,31 @@ export default function CommandPalette({
       },
     ];
 
-    return [...navActions, ...quickActions, ...appearanceActions];
+    const erpScreenActions: CommandAction[] = ALL_ERP_SCREENS.map((screen) => {
+      const mod = ERP_MODULE_MAP[screen.moduleKey];
+      const ScreenIcon =
+        screen.category === "setup"
+          ? FolderCog
+          : screen.category === "transaction"
+          ? FileSpreadsheet
+          : FileBarChart2;
+      const trail = screen.subGroup
+        ? `${mod.label} › ${screen.group} › ${screen.subGroup}`
+        : `${mod.label} › ${screen.group}`;
+      return {
+        id: `erp-${screen.href}`,
+        group: "ERP Screens",
+        label: screen.label,
+        desc: `${trail} · ${screen.code}`,
+        icon: ScreenIcon,
+        onSelect: () => {
+          onClose();
+          onNavigate(screen.href);
+        },
+      };
+    });
+
+    return [...navActions, ...erpScreenActions, ...quickActions, ...appearanceActions];
   }, [
     density,
     onClose,
@@ -201,7 +229,7 @@ export default function CommandPalette({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return actions;
+    if (!q) return actions.filter((a) => a.group !== "ERP Screens");
     return actions.filter(
       (a) =>
         a.label.toLowerCase().includes(q) ||
@@ -215,7 +243,12 @@ export default function CommandPalette({
       name: CommandAction["group"];
       items: Array<{ action: CommandAction; flatIdx: number }>;
     }> = [];
-    const order: Array<CommandAction["group"]> = ["Navigation", "Quick Actions", "Appearance"];
+    const order: Array<CommandAction["group"]> = [
+      "Navigation",
+      "ERP Screens",
+      "Quick Actions",
+      "Appearance",
+    ];
     let cursor = 0;
     for (const groupName of order) {
       const matched = filtered.filter((item) => item.group === groupName);

@@ -29,6 +29,7 @@ import { DeviceMetadata, getDeviceMetadata } from "@/lib/device";
 import { formatRelativeTime, getGreeting } from "@/lib/format";
 import { COMMERCE_MODULES } from "@/config/commerce";
 import { EASE_CURVE } from "@/config/motion";
+import { ERP_MODULES, getModuleCounts } from "@/modules/shared/registry";
 import { useToast } from "@/providers/ToastProvider";
 import { DeviceIcon } from "@/components/ui/DeviceIcon";
 import type { DashboardSummary } from "@/types";
@@ -289,7 +290,7 @@ export default function DashboardPage() {
             </h1>
 
             <p className="text-[13px] text-slate-500 dark:text-emerald-100/65 max-w-2xl">
-              Unified Commerce OS command center—orchestrating Inventory, Sales, Payments, E-Commerce, and Zero-Trust device telemetry.
+              Unified Commerce OS command center—orchestrating Sales, Payments, E-Commerce, and Zero-Trust device telemetry.
               {lastSynced && (
                 <span className="ml-2 text-[11.5px] font-mono text-slate-400 dark:text-emerald-200/50">
                   · Synced {lastSynced}
@@ -332,8 +333,44 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Commerce OS 4-Pillar Launch Strip (driven by config/commerce.ts) */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* Core ERP Modules Strip (Material Management & Procurement) */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        {ERP_MODULES.map((mod) => {
+          const counts = getModuleCounts(mod);
+          return (
+            <Link
+              key={mod.key}
+              href={mod.href}
+              className="group surface-card-hover rounded-2xl p-4 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <span
+                  className={`h-11 w-11 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${mod.accentWrap}`}
+                >
+                  <mod.icon className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[14px] font-bold text-slate-900 dark:text-emerald-50 truncate">
+                      {mod.label}
+                    </span>
+                    <span className="rounded-md bg-slate-100 dark:bg-emerald-300/[0.08] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-600 dark:text-emerald-200/80 shrink-0">
+                      {mod.code}
+                    </span>
+                  </div>
+                  <div className="text-[11.5px] text-slate-500 dark:text-emerald-200/60 truncate mt-0.5">
+                    {counts.setup} Setup · {counts.transaction} Transactions · {counts.reports} Reports
+                  </div>
+                </div>
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-slate-300 dark:text-emerald-300/40 group-hover:text-indigo-600 dark:group-hover:text-emerald-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+            </Link>
+          );
+        })}
+      </section>
+
+      {/* Commerce OS 3-Pillar Launch Strip (driven by config/commerce.ts) */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
         {COMMERCE_MODULES.map((mod) => (
           <Link
             key={mod.id}

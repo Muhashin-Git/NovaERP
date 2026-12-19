@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
@@ -11,9 +12,14 @@ import { useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
-import CommandPalette from "@/components/layout/CommandPalette";
-import ShortcutsModal from "@/components/layout/ShortcutsModal";
 import type { DashboardSummary, UserProfile, WorkspaceStats } from "@/types";
+
+const CommandPalette = dynamic(() => import("@/components/layout/CommandPalette"), {
+  ssr: false,
+});
+const ShortcutsModal = dynamic(() => import("@/components/layout/ShortcutsModal"), {
+  ssr: false,
+});
 
 const SIDEBAR_KEY = "novaerp_sidebar_collapsed";
 
@@ -88,7 +94,7 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
         });
       })
       .catch(() => {});
-  }, [router, pathname]);
+  }, [router]);
 
   // Global keyboard shortcuts (Ctrl+K, Ctrl+B, Alt+T, ?, and G + chord)
   useEffect(() => {
@@ -175,7 +181,6 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
         stats={stats}
         onToggleCollapsed={toggleCollapsed}
         onCloseMobile={() => setMobileOpen(false)}
-        onOpenSearch={() => setSearchOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onLogout={handleLogout}
       />
@@ -198,37 +203,41 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-7 max-w-[1400px] w-full mx-auto">
           <motion.div
             key={pathname}
-            initial={false}
+            initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: EASE_CURVE }}
+            transition={{ duration: 0.18, ease: EASE_CURVE }}
           >
             {children}
           </motion.div>
         </main>
       </div>
 
-      <CommandPalette
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        onNavigate={(href) => router.push(href)}
-        onToggleSidebar={toggleCollapsed}
-        onCopyEmail={handleCopyEmail}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
-        onLogout={handleLogout}
-        themePreference={preference}
-        onSetTheme={(t) => {
-          setTheme(t);
-          toast({ title: `Theme switched to ${t}`, variant: "info" });
-        }}
-        density={density}
-        onSetDensity={(d) => {
-          setDensity(d);
-          toast({ title: `Interface density set to ${d}`, variant: "info" });
-        }}
-        userEmail={user?.email}
-      />
+      {searchOpen && (
+        <CommandPalette
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          onNavigate={(href) => router.push(href)}
+          onToggleSidebar={toggleCollapsed}
+          onCopyEmail={handleCopyEmail}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
+          onLogout={handleLogout}
+          themePreference={preference}
+          onSetTheme={(t) => {
+            setTheme(t);
+            toast({ title: `Theme switched to ${t}`, variant: "info" });
+          }}
+          density={density}
+          onSetDensity={(d) => {
+            setDensity(d);
+            toast({ title: `Interface density set to ${d}`, variant: "info" });
+          }}
+          userEmail={user?.email}
+        />
+      )}
 
-      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      {shortcutsOpen && (
+        <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      )}
     </div>
   );
 }

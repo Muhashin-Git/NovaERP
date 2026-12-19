@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import auth, dashboard
 from app.core.config import settings
+from app.modules import material_management_router, procurement_router
 
 app = FastAPI(
     title=f"{settings.APP_NAME} API",
@@ -38,6 +39,8 @@ async def add_security_headers(request: Request, call_next):
 
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(dashboard.router, prefix=settings.API_V1_PREFIX)
+app.include_router(material_management_router, prefix=settings.API_V1_PREFIX)
+app.include_router(procurement_router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/")

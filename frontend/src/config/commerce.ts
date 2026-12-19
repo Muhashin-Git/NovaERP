@@ -1,4 +1,4 @@
-import { CreditCard, LucideIcon, Package, ShoppingBag, TrendingUp } from "lucide-react";
+import { CreditCard, LucideIcon, ShoppingBag, TrendingUp } from "lucide-react";
 import type { CommerceModuleKey } from "@/types";
 
 export interface CommerceRow {
@@ -41,98 +41,6 @@ export interface CommerceModuleConfig {
 }
 
 export const COMMERCE_MODULES: CommerceModuleConfig[] = [
-  {
-    id: "inventory",
-    href: "/inventory",
-    label: "Inventory",
-    title: "Inventory & Warehouse Control",
-    tagline: "Multi-Warehouse Stock Control",
-    headline: "Real-time SKU accuracy across every warehouse & retail shelf.",
-    subtitle: "Real-time SKU stock accuracy, multi-warehouse allocation, and automated reorder rules.",
-    badge: "Multi-Warehouse Sync",
-    shortBadge: "6 Hubs",
-    quickSummary: "14,280 SKUs · 99.84% sync",
-    metricLabel: "Stock Sync Accuracy",
-    metricValue: "99.84%",
-    delta: "+1.4% vs last week",
-    icon: Package,
-    accentWrap:
-      "bg-indigo-50 dark:bg-emerald-500/15 border-indigo-200/80 dark:border-emerald-400/30 text-indigo-600 dark:text-emerald-300",
-    barGradient: "from-indigo-500 to-sky-400 dark:from-emerald-400 dark:to-teal-300",
-    chartTitle: "7-Day Stock Fulfillment Velocity",
-    chartDelta: "+1.4% accuracy",
-    chartBars: [58, 72, 65, 84, 78, 92, 88, 96],
-    highlights: [
-      { label: "Active SKUs Synced", value: "14,280", status: "live" },
-      { label: "Warehouse Hubs", value: "6 Online", status: "ok" },
-      { label: "Auto-Reorder Rules", value: "Armed", status: "ok" },
-    ],
-    kpis: [
-      { label: "Active SKUs", value: "14,280", sub: "Across 6 hubs", delta: "+312 new" },
-      { label: "Stock Sync Accuracy", value: "99.84%", sub: "Real-time ledger", delta: "Optimal" },
-      { label: "Low-Stock Alerts", value: "18", sub: "Auto-reorder armed", delta: "Review" },
-      { label: "Reserved Units", value: "1,420", sub: "Locked for online carts", delta: "Live" },
-    ],
-    columns: ["SKU & Product", "Warehouse", "On Hand", "Status", "Updated"],
-    statuses: ["ALL", "In Stock", "Low Stock", "Restocking"],
-    rows: [
-      {
-        id: "SKU-9041",
-        primary: "Nova Wireless Barcode Scanner Pro",
-        secondary: "SKU-9041 · Hardware",
-        channel: "Dhaka Central Hub",
-        metric: "428 units",
-        status: "In Stock",
-        tone: "emerald",
-        updated: "2m ago",
-      },
-      {
-        id: "SKU-8824",
-        primary: "Thermal POS Receipt Printer 80mm",
-        secondary: "SKU-8824 · Retail POS",
-        channel: "Chattogram Depot",
-        metric: "24 units",
-        status: "Low Stock",
-        tone: "amber",
-        updated: "9m ago",
-      },
-      {
-        id: "SKU-7710",
-        primary: "NFC Smart Tap Payment Terminal",
-        secondary: "SKU-7710 · Payments",
-        channel: "Dhaka Central Hub",
-        metric: "196 units",
-        status: "In Stock",
-        tone: "emerald",
-        updated: "18m ago",
-      },
-      {
-        id: "SKU-6532",
-        primary: "Heavy-Duty Shipping Label Rolls (12x)",
-        secondary: "SKU-6532 · Fulfillment",
-        channel: "Sylhet Micro-Hub",
-        metric: "12 packs",
-        status: "Restocking",
-        tone: "indigo",
-        updated: "34m ago",
-      },
-      {
-        id: "SKU-5190",
-        primary: "All-in-One Touchscreen Cash Drawer Kit",
-        secondary: "SKU-5190 · Retail POS",
-        channel: "North Warehouse",
-        metric: "87 units",
-        status: "In Stock",
-        tone: "emerald",
-        updated: "1h ago",
-      },
-    ],
-    healthItems: [
-      { label: "Warehouse Hubs Online", value: "6 / 6" },
-      { label: "Auto-Reorder Engine", value: "Enabled" },
-      { label: "Cart Stock Lock Latency", value: "14 ms" },
-    ],
-  },
   {
     id: "sales",
     href: "/sales",
@@ -303,7 +211,7 @@ export const COMMERCE_MODULES: CommerceModuleConfig[] = [
     label: "E-Commerce",
     title: "E-Commerce Storefront & Fulfillment",
     tagline: "Headless Storefront & Fulfillment",
-    headline: "Sync online carts, stock reservations, and courier dispatch in milliseconds.",
+    headline: "Sync online carts, storefront orders, and courier dispatch in milliseconds.",
     subtitle: "Live online cart reservations, storefront order orchestration, and courier dispatch tracking.",
     badge: "Storefront Synced",
     shortBadge: "Live",
@@ -324,9 +232,9 @@ export const COMMERCE_MODULES: CommerceModuleConfig[] = [
       { label: "Dispatch Tracking", value: "End-to-End", status: "ok" },
     ],
     kpis: [
-      { label: "Live Storefront Orders", value: "218", sub: "Synced with warehouses", delta: "+22%" },
+      { label: "Live Storefront Orders", value: "218", sub: "Synced across storefronts", delta: "+22%" },
       { label: "Fulfillment SLA", value: "98.9%", sub: "Same-day dispatch", delta: "Optimal" },
-      { label: "Active Carts", value: "84", sub: "Real-time stock locked", delta: "Live" },
+      { label: "Active Carts", value: "84", sub: "Real-time checkout lock", delta: "Live" },
       { label: "Return Rate", value: "1.2%", sub: "Below industry avg", delta: "-0.4%" },
     ],
     columns: ["Shipment & Customer", "Carrier", "Items", "Fulfillment", "Updated"],
@@ -375,7 +283,7 @@ export const COMMERCE_MODULES: CommerceModuleConfig[] = [
     ],
     healthItems: [
       { label: "Web & Mobile Storefronts", value: "2 Connected" },
-      { label: "Inventory Lock Sync", value: "Instant" },
+      { label: "Checkout Lock Sync", value: "Instant" },
       { label: "Courier Webhook Feed", value: "Live" },
     ],
   },
