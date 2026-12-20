@@ -2,6 +2,7 @@ services:
   - type: web
     name: novaerp-backend
     runtime: docker
+    plan: free
     rootDir: backend
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
@@ -30,6 +31,7 @@ services:
   - type: web
     name: novaerp-frontend
     runtime: docker
+    plan: free
     rootDir: frontend
     dockerfilePath: ./Dockerfile
     envVars:
