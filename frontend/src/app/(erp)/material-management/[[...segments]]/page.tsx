@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { AllSetupWorkspace } from "@/modules/material-management/all-setup";
 import ModuleOverviewPage from "@/modules/shared/ModuleOverviewPage";
 import ModuleScreenWorkspace from "@/modules/shared/ModuleScreenWorkspace";
 import { resolveErpRouteSegments } from "@/modules/shared/registry";
@@ -14,6 +15,10 @@ export default async function MaterialManagementRoutePage({
 
   if (resolved.type === "overview") {
     return <ModuleOverviewPage moduleKey="material-management" />;
+  }
+
+  if (resolved.category === "setup" && resolved.slug === "all-setup") {
+    return <AllSetupWorkspace />;
   }
 
   return (

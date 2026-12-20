@@ -33,7 +33,10 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="font-sans selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:bg-emerald-500/30 dark:selection:text-emerald-200">
+      <body
+        className="font-sans selection:bg-indigo-500/20 selection:text-indigo-700 dark:selection:bg-emerald-500/30 dark:selection:text-emerald-200"
+        suppressHydrationWarning
+      >
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>
         </ThemeProvider>

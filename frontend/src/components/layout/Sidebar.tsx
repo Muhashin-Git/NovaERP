@@ -234,7 +234,7 @@ function SidebarNavList({
                       <motion.span
                         layoutId={layoutId}
                         transition={SPRING_NAV_PILL}
-                        className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand-100/85 via-brand-50/95 to-sky-50/75 dark:from-[#006A4E]/50 dark:via-emerald-500/20 dark:to-teal-500/12 border border-brand-200/95 dark:border-emerald-400/35 shadow-[0_2px_10px_-3px_rgba(79,70,229,0.16)] dark:shadow-[0_6px_18px_-6px_rgba(0,106,78,0.55)]"
+                        className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand-100/85 via-brand-50/95 to-sky-50/75 dark:from-[#006A4E]/50 dark:via-emerald-500/20 dark:to-teal-500/[0.12] border border-brand-200/95 dark:border-emerald-400/35 shadow-[0_2px_10px_-3px_rgba(79,70,229,0.16)] dark:shadow-[0_6px_18px_-6px_rgba(0,106,78,0.55)]"
                       />
                     )}
 
@@ -283,7 +283,7 @@ function SidebarNavList({
                           <span
                             className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums transition-colors duration-200 ${
                               isDirectSelected
-                                ? "bg-brand-600/12 dark:bg-emerald-400/20 text-brand-700 dark:text-emerald-200"
+                                ? "bg-brand-600/[0.12] dark:bg-emerald-400/20 text-brand-700 dark:text-emerald-200"
                                 : isParentOfSelected
                                 ? "bg-slate-200/80 dark:bg-emerald-400/15 text-slate-700 dark:text-emerald-200"
                                 : "bg-slate-100 dark:bg-emerald-300/[0.09] text-slate-500 dark:text-emerald-200/70"
@@ -361,9 +361,9 @@ function SidebarNavList({
                               <button
                                 type="button"
                                 onClick={() => onToggleNode(groupKey)}
-                                className={`w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[12px] font-semibold select-none transition-all duration-150 active:scale-[0.98] ${
+                                className={`w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[12px] font-semibold select-none transition-all duration-200 active:scale-[0.98] ${
                                   groupHasActive
-                                    ? "bg-indigo-50/75 dark:bg-emerald-500/12 text-indigo-700 dark:text-emerald-200"
+                                    ? "bg-gradient-to-r from-indigo-50/70 via-indigo-50/35 to-transparent dark:from-emerald-400/[0.09] dark:via-emerald-500/[0.04] dark:to-transparent text-indigo-700 dark:text-emerald-200 hover:bg-indigo-50/50 dark:hover:bg-emerald-300/[0.05]"
                                     : "text-slate-600 dark:text-emerald-100/80 hover:bg-slate-100/80 dark:hover:bg-emerald-300/[0.06]"
                                 }`}
                               >
@@ -417,9 +417,9 @@ function SidebarNavList({
                                             <button
                                               type="button"
                                               onClick={() => onToggleNode(subKey)}
-                                              className={`w-full flex items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold select-none transition-all duration-150 active:scale-[0.98] ${
+                                              className={`w-full flex items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold select-none transition-all duration-200 active:scale-[0.98] ${
                                                 subHasActive
-                                                  ? "text-indigo-700 dark:text-emerald-200 bg-indigo-50/60 dark:bg-emerald-500/10"
+                                                  ? "bg-gradient-to-r from-indigo-50/80 via-indigo-50/45 to-transparent dark:from-emerald-400/[0.12] dark:via-emerald-500/[0.06] dark:to-transparent text-indigo-700 dark:text-emerald-200 hover:bg-indigo-50/50 dark:hover:bg-emerald-300/[0.05]"
                                                   : "text-slate-600 dark:text-emerald-100/75 hover:bg-slate-100/75 dark:hover:bg-emerald-300/[0.05]"
                                               }`}
                                             >

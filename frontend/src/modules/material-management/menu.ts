@@ -81,8 +81,8 @@ export const MATERIAL_MANAGEMENT_SETUP_ITEMS: ErpScreenItem[] = [
     "all-setup",
     "All Setup",
     "MM-SET-02",
-    "Centralized master setup for item groups, categories, brands, manufacturers, and unit masters.",
-    ["Setup Type", "Code", "Name", "Parent Group", "Updated", "Status"]
+    "Centralized 5-tab master setup for Item Info, UoM Setup, Group Setup, Item Type Setup, and Return Type Setup.",
+    ["Item Code", "Item Name", "Group", "Item Type", "UoM", "Status"]
   ),
   setupItem(
     "uom-conversion",
