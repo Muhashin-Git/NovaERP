@@ -92,9 +92,9 @@ export default function ModuleScreenWorkspace({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="flex-1 flex flex-col gap-3 w-full">
       {/* Breadcrumb + Screen Hero */}
-      <section className="surface-card rounded-2xl p-6 overflow-hidden">
+      <section className="surface-card rounded-2xl p-4 sm:p-5 overflow-hidden">
         <div className="top-sheen" />
         <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium text-slate-500 dark:text-emerald-200/60 mb-3">
           <Link
@@ -168,7 +168,7 @@ export default function ModuleScreenWorkspace({
       </section>
 
       {/* Main Grid: Data / Form Workspace + Sibling Tree Rail */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3">
         <section className="lg:col-span-9 surface-card rounded-2xl overflow-hidden flex flex-col">
           {/* Toolbar */}
           <div className="px-5 py-4 border-b border-slate-200/75 dark:border-emerald-300/[0.09] flex flex-col md:flex-row md:items-center justify-between gap-3">

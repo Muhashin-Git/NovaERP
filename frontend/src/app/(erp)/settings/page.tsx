@@ -73,7 +73,7 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-4 w-full">
       <section className="surface-card rounded-2xl p-6 overflow-hidden">
         <div className="top-sheen" />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

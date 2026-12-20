@@ -145,7 +145,7 @@ export default function TopBar({
       : notifications;
 
   return (
-    <header className="sticky top-0 z-20 h-[64px] bg-white/85 dark:bg-[#05110e]/85 backdrop-blur-2xl border-b border-slate-200/80 dark:border-emerald-300/[0.09] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
+    <header className="sticky top-0 z-20 h-[64px] bg-white/85 dark:bg-[#05110e]/85 backdrop-blur-2xl border-b border-slate-200/80 dark:border-emerald-300/[0.09] px-3 sm:px-4 flex items-center justify-between gap-3">
       {/* Left: Mobile Trigger + Collapsed Sidebar Expand + Breadcrumb */}
       <div className="flex items-center gap-2.5 min-w-0">
         <button

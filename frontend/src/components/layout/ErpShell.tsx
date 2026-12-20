@@ -200,12 +200,13 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
           onLogout={handleLogout}
         />
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-7 max-w-[1400px] w-full mx-auto">
+        <main className="flex-1 w-full p-2 sm:p-3 flex flex-col">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: EASE_CURVE }}
+            className="flex-1 w-full flex flex-col"
           >
             {children}
           </motion.div>

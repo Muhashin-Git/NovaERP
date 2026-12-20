@@ -17,9 +17,9 @@ export default function AllSetupWorkspace() {
   const state = useAllSetupState();
 
   return (
-    <div className="space-y-5">
+    <div className="flex-1 flex flex-col gap-3 w-full">
       {/* Breadcrumb + Hero Header */}
-      <section className="surface-card rounded-2xl p-6 overflow-hidden">
+      <section className="surface-card rounded-2xl p-4 sm:p-5 overflow-hidden">
         <div className="top-sheen" />
         <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium text-slate-500 dark:text-emerald-200/60 mb-3">
           <Link
@@ -101,7 +101,7 @@ export default function AllSetupWorkspace() {
       </section>
 
       {/* 5-Tab Master Workspace */}
-      <section className="surface-card rounded-2xl overflow-hidden">
+      <section className="flex-1 flex flex-col surface-card rounded-2xl overflow-hidden">
         <SetupTabBar
           activeTab={state.activeTab}
           tabCounts={state.tabCounts}
