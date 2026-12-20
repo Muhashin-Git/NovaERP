@@ -23,7 +23,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { apiRequest, setAuthSession } from "@/lib/api";
+import { apiRequest, setAuthSession, warmUpBackend } from "@/lib/api";
 import { DeviceMetadata, getDeviceMetadata } from "@/lib/device";
 import { formatCountdown, isValidEmail } from "@/lib/format";
 import { COMMERCE_MODULES } from "@/config/commerce";
@@ -77,6 +77,7 @@ export default function LoginFormPanel({
     setDevice(getDeviceMetadata());
     const savedEmail = localStorage.getItem("novaerp_last_email");
     if (savedEmail) setEmail(savedEmail);
+    warmUpBackend();
   }, []);
 
   useEffect(() => {
@@ -163,7 +164,10 @@ export default function LoginFormPanel({
           variant: "info",
         });
         setTimeout(() => otpInputRefs.current[0]?.focus(), 160);
+        return;
       }
+
+      throw new Error("Unexpected authentication response from server.");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Invalid email or password.");
       triggerShake();

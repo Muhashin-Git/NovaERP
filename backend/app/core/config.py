@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     SMTP_FROM_EMAIL: str = "noreply@novaerp.com"
     SMTP_FROM_NAME: str = "NovaERP Security"
     SMTP_USE_TLS: bool = True
+    SMTP_TIMEOUT_SECONDS: int = 8
+    RESEND_API_KEY: str = ""
 
     FRONTEND_URL: str = "http://localhost:3000"
     CORS_ORIGINS: str = ""

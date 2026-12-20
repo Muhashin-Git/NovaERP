@@ -1,10 +1,38 @@
+import json
 import logging
 import smtplib
+import urllib.error
+import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from app.core.config import settings
 
 logger = logging.getLogger("novaerp.email")
+
+
+def _send_via_resend(to_email: str, subject: str, text_body: str, html_body: str) -> None:
+    payload = json.dumps(
+        {
+            "from": f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>",
+            "to": [to_email],
+            "subject": subject,
+            "text": text_body,
+            "html": html_body,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {settings.RESEND_API_KEY.strip()}",
+            "Content-Type": "application/json",
+            "User-Agent": "NovaERP/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        if resp.status >= 400:
+            raise RuntimeError(f"Resend API returned HTTP {resp.status}")
 
 
 def build_otp_email_html(user_name: str, otp_code: str, device_name: str, ip_address: str, expires_minutes: int) -> str:
@@ -68,29 +96,12 @@ def send_otp_email(
     ip_address: str,
 ) -> tuple[bool, str]:
     """
-    Sends OTP email via configured SMTP server.
-    Falls back to development console delivery when SMTP_HOST is not configured.
-    Returns (delivered_via_smtp, delivery_mode).
+    Sends OTP email via Resend HTTPS API (recommended on Render Free Tier where
+    outbound SMTP ports 25/465/587 are blocked) or configured SMTP server.
+    Falls back to console logging when neither RESEND_API_KEY nor SMTP_HOST is set.
+    Returns (delivered, delivery_mode).
     """
-    if not settings.SMTP_HOST:
-        logger.warning(
-            "\n"
-            "========================================================\n"
-            "[NovaERP DEV EMAIL OTP] SMTP not configured.\n"
-            f"  To:     {to_email}\n"
-            f"  User:   {user_name}\n"
-            f"  Device: {device_name} ({ip_address})\n"
-            f"  OTP:    {otp_code}\n"
-            f"  Valid:  {settings.OTP_EXPIRE_MINUTES} minutes\n"
-            "========================================================"
-        )
-        return False, "dev_console"
-
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = f"{otp_code} is your NovaERP verification code"
-    msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
-    msg["To"] = to_email
-
+    subject = f"{otp_code} is your NovaERP verification code"
     text_body = (
         f"Hello {user_name},\n\n"
         f"Your NovaERP verification code is: {otp_code}\n"
@@ -106,11 +117,45 @@ def send_otp_email(
         expires_minutes=settings.OTP_EXPIRE_MINUTES,
     )
 
+    if settings.RESEND_API_KEY.strip():
+        try:
+            _send_via_resend(to_email, subject, text_body, html_body)
+            return True, "resend_api"
+        except (urllib.error.URLError, urllib.error.HTTPError, OSError, RuntimeError) as exc:
+            logger.error("Resend HTTPS email delivery failed: %s", exc)
+            if settings.APP_ENV == "development":
+                logger.warning("[NovaERP FALLBACK DEV OTP] %s -> %s", to_email, otp_code)
+                return False, "dev_fallback"
+            raise
+
+    if not settings.SMTP_HOST:
+        logger.warning(
+            "\n"
+            "========================================================\n"
+            "[NovaERP DEV EMAIL OTP] SMTP/Resend not configured.\n"
+            f"  To:     {to_email}\n"
+            f"  User:   {user_name}\n"
+            f"  Device: {device_name} ({ip_address})\n"
+            f"  OTP:    {otp_code}\n"
+            f"  Valid:  {settings.OTP_EXPIRE_MINUTES} minutes\n"
+            "========================================================"
+        )
+        return False, "dev_console"
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
+    msg["To"] = to_email
+
     msg.attach(MIMEText(text_body, "plain"))
     msg.attach(MIMEText(html_body, "html"))
 
     try:
-        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
+        with smtplib.SMTP(
+            settings.SMTP_HOST,
+            settings.SMTP_PORT,
+            timeout=settings.SMTP_TIMEOUT_SECONDS,
+        ) as server:
             if settings.SMTP_USE_TLS:
                 server.starttls()
             if settings.SMTP_USER and settings.SMTP_PASSWORD:

@@ -143,13 +143,19 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     db.add(otp_record)
     db.commit()
 
-    send_otp_email(
-        to_email=user.email,
-        user_name=user.full_name,
-        otp_code=otp_code,
-        device_name=payload.device.device_name,
-        ip_address=client_ip,
-    )
+    try:
+        send_otp_email(
+            to_email=user.email,
+            user_name=user.full_name,
+            otp_code=otp_code,
+            device_name=payload.device.device_name,
+            ip_address=client_ip,
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to deliver verification email. Check email service configuration (note: Render Free blocks outbound SMTP ports 25/465/587; use RESEND_API_KEY over HTTPS).",
+        )
 
     return OtpChallengeResponse(
         status="OTP_REQUIRED",
@@ -324,13 +330,19 @@ def resend_otp(payload: ResendOtpRequest, request: Request, db: Session = Depend
     db.add(new_otp)
     db.commit()
 
-    send_otp_email(
-        to_email=user.email,
-        user_name=user.full_name,
-        otp_code=otp_code,
-        device_name=old_otp.device_name or "Web Browser",
-        ip_address=client_ip,
-    )
+    try:
+        send_otp_email(
+            to_email=user.email,
+            user_name=user.full_name,
+            otp_code=otp_code,
+            device_name=old_otp.device_name or "Web Browser",
+            ip_address=client_ip,
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to deliver verification email. Check email service configuration (note: Render Free blocks outbound SMTP ports 25/465/587; use RESEND_API_KEY over HTTPS).",
+        )
 
     return OtpChallengeResponse(
         status="OTP_REQUIRED",
