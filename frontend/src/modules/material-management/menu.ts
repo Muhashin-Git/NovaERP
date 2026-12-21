@@ -71,57 +71,30 @@ function reportItem(
 
 export const MATERIAL_MANAGEMENT_SETUP_ITEMS: ErpScreenItem[] = [
   setupItem(
-    "opening-balance",
-    "Opening Balance",
-    "MM-SET-01",
-    "Configure initial item quantities, unit costs, batch dates, and store opening stock balances.",
-    ["Store", "Item Code & Name", "UoM", "Opening Qty", "Unit Cost", "Status"]
-  ),
-  setupItem(
     "all-setup",
     "All Setup",
     "MM-SET-02",
-    "Centralized 5-tab master setup for Item Info, UoM Setup, Group Setup, Item Type Setup, and Return Type Setup.",
+    "Centralized 5-tab master setup for Item Info, UoM Setup, Item Group, Item Type, and Return Type.",
     ["Item Code", "Item Name", "Group", "Item Type", "UoM", "Status"]
-  ),
-  setupItem(
-    "uom-conversion",
-    "UoM Conversion",
-    "MM-SET-03",
-    "Define unit-of-measure conversion factors between purchasing, storage, and issuing units.",
-    ["Item / Global", "From UoM", "To UoM", "Conversion Factor", "Rounding", "Status"]
   ),
   setupItem(
     "store-setup",
     "Store Setup",
     "MM-SET-04",
-    "Manage central warehouses, sub-stores, pharmacy/department stores, and storage bin hierarchies.",
+    "3-tab setup for Store Setup (HR_DEPTINFO), Employee Working Department, and Employee Verifier Department.",
     ["Store Code", "Store Name", "Store Type", "Department", "Manager", "Status"]
-  ),
-  setupItem(
-    "employee-level-setup",
-    "Employee Level Setup",
-    "MM-SET-05",
-    "Configure employee authorization tiers, store access rights, and requisition approval limits.",
-    ["Employee", "Department", "Approval Level", "Assigned Store", "Max Limit", "Status"]
-  ),
-  setupItem(
-    "item-reorder",
-    "Item Reorder",
-    "MM-SET-06",
-    "Set minimum stock, reorder point, safety stock, and maximum holding thresholds per store.",
-    ["Store", "Item", "Min Qty", "Reorder Level", "Max Qty", "Status"]
-  ),
-  setupItem(
-    "audit-schedule",
-    "Audit Schedule",
-    "MM-SET-07",
-    "Plan periodic, cycle-count, and annual physical stock audit schedules across stores.",
-    ["Schedule Code", "Store", "Audit Frequency", "Next Audit Date", "Lead Auditor", "Status"]
   ),
 ];
 
 export const MATERIAL_MANAGEMENT_TRANSACTION_ITEMS: ErpScreenItem[] = [
+  transactionItem(
+    "opening-balance",
+    "Opening Balance",
+    "MM-TRN-OB",
+    "Configure initial item quantities, unit costs, batch dates, and store opening stock balances.",
+    ["Store", "Item Code & Name", "UoM", "Opening Qty", "Unit Cost", "Status"],
+    "New Opening Balance"
+  ),
   transactionItem(
     "purchase-requisition",
     "Purchase Requisition (PR)",
@@ -364,7 +337,7 @@ export const MATERIAL_MANAGEMENT_MODULE: ErpModuleDefinition = {
         {
           key: "setup",
           label: "Setup",
-          description: "Master configurations, stores, UoM rules, reorder points & audit schedules",
+          description: "Master item, UoM, group, type setups & store configurations",
           items: MATERIAL_MANAGEMENT_SETUP_ITEMS,
         },
         {

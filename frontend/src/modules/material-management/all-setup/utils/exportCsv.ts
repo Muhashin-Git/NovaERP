@@ -1,5 +1,67 @@
 import { exportCsvFile } from "@/lib/format";
-import type { AllSetupData, AllSetupTabKey } from "../types";
+import {
+  ITEM_GENERIC_OPTIONS,
+  ITEM_MANUFACTURER_OPTIONS,
+  ITEM_METHOD_OPTIONS,
+  ITEM_PRODUCT_TYPE_OPTIONS,
+  resolveLookupLabel,
+} from "../constants";
+import type { AllSetupData, AllSetupTabKey, ItemInfoRecord } from "../types";
+
+export function exportItemInfoCsv(items: ItemInfoRecord[], suffix = "all"): void {
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  exportCsvFile(
+    `novaerp-mm-iteminfo-${suffix}-${dateStamp}.csv`,
+    [
+      "Item No",
+      "UD Item No",
+      "Item Name",
+      "Description",
+      "Parent Item",
+      "Reorder Level",
+      "Expirable",
+      "Batch Required",
+      "Identify Type",
+      "UoM",
+      "Method",
+      "Generic",
+      "Product Type",
+      "Replaceable",
+      "Group",
+      "Manufacturer",
+      "Is Item",
+      "Item Type",
+      "Price",
+      "MRP",
+      "Status",
+      "Created At",
+    ],
+    items.map((r) => [
+      r.item_no,
+      r.ud_item_no,
+      r.item_name || "",
+      r.description || "",
+      r.parent_item_name || (r.parent_item_no ? `#${r.parent_item_no}` : ""),
+      r.reorder_level ?? "",
+      r.is_expireable === 1 ? "Yes" : "No",
+      r.is_batch_required === 1 ? "Yes" : "No",
+      r.identify_type === "U" ? "Unique (U)" : "Group (G)",
+      r.uom_code ? `${r.uom_code} - ${r.uom_name}` : r.uom_no ?? "",
+      resolveLookupLabel(ITEM_METHOD_OPTIONS, r.method_no) || "",
+      resolveLookupLabel(ITEM_GENERIC_OPTIONS, r.generic_no) || "",
+      resolveLookupLabel(ITEM_PRODUCT_TYPE_OPTIONS, r.product_type_no) || "",
+      r.is_replaceable === 1 ? "Yes" : "No",
+      r.group_name || (r.group_no ? `#${r.group_no}` : ""),
+      resolveLookupLabel(ITEM_MANUFACTURER_OPTIONS, r.manufacturer_no) || "",
+      r.is_item === 1 ? "Yes" : "No",
+      r.type_name || (r.item_type_no ? `#${r.item_type_no}` : ""),
+      r.price ?? "",
+      r.mrp ?? "",
+      r.is_active === 1 ? "Active" : "Inactive",
+      r.created_at || "",
+    ])
+  );
+}
 
 export function exportAllSetupTabCsv(
   activeTab: AllSetupTabKey,
@@ -9,95 +71,63 @@ export function exportAllSetupTabCsv(
 
   switch (activeTab) {
     case "item-info":
-      exportCsvFile(
-        `novaerp-mm-item-info-${dateStamp}.csv`,
-        [
-          "Item Code",
-          "Item Name",
-          "Short Name",
-          "Group",
-          "Item Type",
-          "UoM",
-          "Brand",
-          "Purchase Price",
-          "Sales Price",
-          "Reorder Level",
-          "Expirable",
-          "Batch Tracked",
-          "Status",
-        ],
-        filtered.items.map((r) => [
-          r.item_code,
-          r.item_name,
-          r.short_name || "",
-          r.group_name || "",
-          r.type_name || "",
-          r.uom_code ? `${r.uom_code} - ${r.uom_name}` : "",
-          r.brand_name || "",
-          r.purchase_price,
-          r.sales_price,
-          r.reorder_level,
-          r.is_expirable === 1 ? "Yes" : "No",
-          r.is_batch_tracked === 1 ? "Yes" : "No",
-          r.is_active === 1 ? "Active" : "Inactive",
-        ])
-      );
+      exportItemInfoCsv(filtered.items, "all");
       return;
 
     case "uom-setup":
       exportCsvFile(
-        `novaerp-mm-uom-setup-${dateStamp}.csv`,
-        ["UoM Code", "UoM Name", "Short Name", "Decimals", "Description", "Status"],
+        `novaerp-mm-uominfo-${dateStamp}.csv`,
+        ["UoM No", "UoM Code", "UoM Name", "Is Fraction", "Description", "Status", "Created At"],
         filtered.uoms.map((r) => [
+          r.uom_no,
           r.uom_code,
           r.uom_name,
-          r.short_name || "",
-          r.precision_scale,
+          r.is_fraction === "Y" ? "Yes (Y)" : "No (N)",
           r.description || "",
           r.is_active === 1 ? "Active" : "Inactive",
+          r.created_at || "",
         ])
       );
       return;
 
     case "group-setup":
       exportCsvFile(
-        `novaerp-mm-group-setup-${dateStamp}.csv`,
-        ["Group Code", "Group Name", "Parent Group", "Description", "Status"],
+        `novaerp-mm-itemgroup-${dateStamp}.csv`,
+        ["Group No", "Group Name", "Description", "Status", "Created At"],
         filtered.groups.map((r) => [
-          r.group_code,
+          r.group_no,
           r.group_name,
-          r.parent_group_name || "Root",
           r.description || "",
           r.is_active === 1 ? "Active" : "Inactive",
+          r.created_at || "",
         ])
       );
       return;
 
     case "item-type-setup":
       exportCsvFile(
-        `novaerp-mm-item-type-setup-${dateStamp}.csv`,
-        ["Type Code", "Type Name", "Stockable", "Description", "Status"],
+        `novaerp-mm-itemtype-${dateStamp}.csv`,
+        ["Type No", "Type Name", "Description", "Status", "Created At"],
         filtered.item_types.map((r) => [
-          r.type_code,
+          r.type_no,
           r.type_name,
-          r.is_stockable === 1 ? "Stockable" : "Non-Stock",
           r.description || "",
           r.is_active === 1 ? "Active" : "Inactive",
+          r.created_at || "",
         ])
       );
       return;
 
     case "return-type-setup":
       exportCsvFile(
-        `novaerp-mm-return-type-setup-${dateStamp}.csv`,
-        ["Return Code", "Return Name", "Category", "Affects Stock", "Description", "Status"],
+        `novaerp-mm-returntype-${dateStamp}.csv`,
+        ["Return Type No", "Return Type Name", "Description", "Status", "Created At"],
         filtered.return_types.map((r) => [
-          r.return_code,
-          r.return_name,
-          r.return_category,
-          r.affects_stock === 1 ? "Yes" : "No",
+          r.rettype_no,
+          r.rettype_name,
           r.description || "",
           r.is_active === 1 ? "Active" : "Inactive",
+          r.created_at || "",
         ])
       );
   }

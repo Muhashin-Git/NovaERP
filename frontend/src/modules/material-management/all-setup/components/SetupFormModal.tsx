@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, Loader2, X } from "lucide-react";
 import type {
   AllSetupForms,
   AllSetupTabKey,
   GroupFormState,
   ItemFormState,
   ItemGroupRecord,
+  ItemInfoRecord,
   ItemTypeFormState,
   ItemTypeRecord,
   ReturnTypeFormState,
@@ -26,14 +27,15 @@ import {
 interface SetupFormModalProps {
   open: boolean;
   isEditing: boolean;
+  isSaving?: boolean;
   activeTab: AllSetupTabKey;
   activeTabDef: TabDefinition;
   formError: string | null;
   forms: AllSetupForms;
+  parentItemOptions: ItemInfoRecord[];
   activeUoms: UomRecord[];
   activeGroups: ItemGroupRecord[];
   activeItemTypes: ItemTypeRecord[];
-  parentGroupOptions: ItemGroupRecord[];
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
   onJumpToTab: (tab: AllSetupTabKey) => void;
@@ -47,14 +49,15 @@ interface SetupFormModalProps {
 export function SetupFormModal({
   open,
   isEditing,
+  isSaving = false,
   activeTab,
   activeTabDef,
   formError,
   forms,
+  parentItemOptions,
   activeUoms,
   activeGroups,
   activeItemTypes,
-  parentGroupOptions,
   onClose,
   onSubmit,
   onJumpToTab,
@@ -67,6 +70,7 @@ export function SetupFormModal({
   if (!open) return null;
 
   const TabIcon = activeTabDef.icon;
+  const modalWidthClass = activeTab === "item-info" ? "max-w-4xl" : "max-w-2xl";
 
   return (
     <div
@@ -74,7 +78,7 @@ export function SetupFormModal({
       onClick={onClose}
     >
       <div
-        className="glass-elevated w-full max-w-2xl rounded-2xl overflow-hidden max-h-[90vh] flex flex-col"
+        className={`glass-elevated w-full ${modalWidthClass} rounded-2xl overflow-hidden max-h-[92vh] flex flex-col`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-4 border-b border-slate-200/80 dark:border-emerald-300/[0.12] flex items-center justify-between gap-3">
@@ -88,6 +92,15 @@ export function SetupFormModal({
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-emerald-200/60">
                 All Setup · {activeTabDef.label}
+                {activeTab === "item-info"
+                  ? " · MM_ITEMINFO"
+                  : activeTab === "uom-setup"
+                  ? " · MM_UOMINFO"
+                  : activeTab === "group-setup"
+                  ? " · MM_ITEMGROUP"
+                  : activeTab === "item-type-setup"
+                  ? " · MM_ITEMTYPE"
+                  : " · MM_RETURNTYPE"}
               </p>
             </div>
           </div>
@@ -113,6 +126,7 @@ export function SetupFormModal({
             <ItemFormFields
               form={forms.item}
               onChange={onChangeItem}
+              parentItemOptions={parentItemOptions}
               activeUoms={activeUoms}
               activeGroups={activeGroups}
               activeItemTypes={activeItemTypes}
@@ -125,11 +139,7 @@ export function SetupFormModal({
           )}
 
           {activeTab === "group-setup" && (
-            <GroupFormFields
-              form={forms.group}
-              onChange={onChangeGroup}
-              parentGroupOptions={parentGroupOptions}
-            />
+            <GroupFormFields form={forms.group} onChange={onChangeGroup} />
           )}
 
           {activeTab === "item-type-setup" && (
@@ -143,15 +153,18 @@ export function SetupFormModal({
           <div className="pt-3 border-t border-slate-200/75 dark:border-emerald-300/[0.1] flex items-center justify-end gap-2">
             <button
               type="button"
+              disabled={isSaving}
               onClick={onClose}
-              className="rounded-xl border border-slate-200/90 dark:border-emerald-300/[0.15] px-4 py-2 text-xs font-semibold text-slate-700 dark:text-emerald-100 hover:bg-slate-100 dark:hover:bg-emerald-300/[0.08] transition"
+              className="rounded-xl border border-slate-200/90 dark:border-emerald-300/[0.15] px-4 py-2 text-xs font-semibold text-slate-700 dark:text-emerald-100 hover:bg-slate-100 dark:hover:bg-emerald-300/[0.08] disabled:opacity-50 transition"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 dark:from-emerald-500 dark:to-[#006A4E] dark:hover:from-emerald-400 dark:hover:to-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-luminous dark:shadow-luminous-emerald transition"
+              disabled={isSaving}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 dark:from-emerald-500 dark:to-[#006A4E] dark:hover:from-emerald-400 dark:hover:to-emerald-600 disabled:opacity-60 px-4 py-2 text-xs font-semibold text-white shadow-luminous dark:shadow-luminous-emerald transition"
             >
+              {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {isEditing ? "Save Changes" : `Create ${activeTabDef.singular}`}
             </button>
           </div>

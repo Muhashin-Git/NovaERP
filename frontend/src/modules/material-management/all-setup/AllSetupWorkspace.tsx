@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ChevronRight, Download, FolderCog, Plus, RefreshCw } from "lucide-react";
 import { ERP_MODULE_MAP, findErpScreen } from "@/modules/shared/registry";
 import { DeleteConfirmModal } from "./components/DeleteConfirmModal";
+import { ItemInfoDataGrid } from "./components/ItemInfoDataGrid";
 import { SetupDataTable } from "./components/SetupDataTable";
 import { SetupFormModal } from "./components/SetupFormModal";
 import { SetupTabBar } from "./components/SetupTabBar";
@@ -108,38 +109,61 @@ export default function AllSetupWorkspace() {
           onSelectTab={state.handleTabChange}
         />
 
-        <SetupToolbar
-          tabLabel={state.activeTabDef.label}
-          statusFilter={state.statusFilter}
-          onStatusFilterChange={state.setStatusFilter}
-          searchQuery={state.searchQuery}
-          onSearchQueryChange={state.setSearchQuery}
-          filteredCount={state.currentFilteredCount}
-          totalCount={state.tabCounts[state.activeTab]}
-        />
+        {state.activeTab === "item-info" ? (
+          <ItemInfoDataGrid
+            allItems={state.allItems}
+            filteredItems={state.filteredData.items}
+            activeTabDef={state.activeTabDef}
+            isLoading={state.isLoadingItems}
+            statusFilter={state.statusFilter}
+            onStatusFilterChange={state.setStatusFilter}
+            searchQuery={state.searchQuery}
+            onSearchQueryChange={state.setSearchQuery}
+            onCreate={state.openCreateModal}
+            onEdit={state.openEditModal}
+            onDuplicate={state.openDuplicateItemModal}
+            onRequestDelete={state.setDeleteTarget}
+            onBulkToggleStatus={state.handleBulkToggleItemStatus}
+            onBulkDelete={state.handleBulkDeleteItems}
+            onExportSelected={state.handleExportSelectedItemsCsv}
+          />
+        ) : (
+          <>
+            <SetupToolbar
+              tabLabel={state.activeTabDef.label}
+              statusFilter={state.statusFilter}
+              onStatusFilterChange={state.setStatusFilter}
+              searchQuery={state.searchQuery}
+              onSearchQueryChange={state.setSearchQuery}
+              filteredCount={state.currentFilteredCount}
+              totalCount={state.tabCounts[state.activeTab]}
+            />
 
-        <SetupDataTable
-          activeTab={state.activeTab}
-          activeTabDef={state.activeTabDef}
-          filteredData={state.filteredData}
-          hasQuery={Boolean(state.searchQuery.trim() || state.statusFilter !== "ALL")}
-          onCreate={state.openCreateModal}
-          onEdit={state.openEditModal}
-          onRequestDelete={state.setDeleteTarget}
-        />
+            <SetupDataTable
+              activeTab={state.activeTab}
+              activeTabDef={state.activeTabDef}
+              filteredData={state.filteredData}
+              hasQuery={Boolean(state.searchQuery.trim() || state.statusFilter !== "ALL")}
+              onCreate={state.openCreateModal}
+              onEdit={state.openEditModal}
+              onRequestDelete={state.setDeleteTarget}
+            />
+          </>
+        )}
       </section>
 
       <SetupFormModal
         open={state.modalOpen}
         isEditing={state.isEditing}
+        isSaving={state.isSaving}
         activeTab={state.activeTab}
         activeTabDef={state.activeTabDef}
         formError={state.formError}
         forms={state.forms}
+        parentItemOptions={state.parentItemOptions}
         activeUoms={state.activeUoms}
         activeGroups={state.activeGroups}
         activeItemTypes={state.activeItemTypes}
-        parentGroupOptions={state.parentGroupOptions}
         onClose={() => state.setModalOpen(false)}
         onSubmit={state.handleSave}
         onJumpToTab={(tab) => {

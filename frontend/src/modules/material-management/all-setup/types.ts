@@ -7,71 +7,95 @@ export type AllSetupTabKey =
   | "item-type-setup"
   | "return-type-setup";
 
-export type ReturnCategory = "Both" | "External" | "Internal";
 export type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
+export type ItemIdentifyType = "U" | "G";
+export type YesNoFlag = "Y" | "N";
 
 export interface UomRecord {
   uom_no: number;
   uom_code: string;
   uom_name: string;
-  short_name: string | null;
-  precision_scale: number;
   description: string | null;
+  is_fraction: YesNoFlag;
   is_active: number;
+  created_by?: number | null;
+  created_at?: string | null;
+  updated_by?: number | null;
+  update_at?: string | null;
+  company_no?: number;
 }
 
 export interface ItemGroupRecord {
   group_no: number;
-  group_code: string;
   group_name: string;
-  parent_group_no: number | null;
-  parent_group_name: string | null;
   description: string | null;
   is_active: number;
+  created_by?: number | null;
+  created_at?: string | null;
+  updated_by?: number | null;
+  update_at?: string | null;
+  company_no?: number;
 }
 
 export interface ItemTypeRecord {
-  item_type_no: number;
-  type_code: string;
+  type_no: number;
   type_name: string;
-  is_stockable: number;
   description: string | null;
   is_active: number;
+  created_by?: number | null;
+  created_at?: string | null;
+  updated_by?: number | null;
+  update_at?: string | null;
+  company_no?: number;
 }
 
 export interface ReturnTypeRecord {
-  return_type_no: number;
-  return_code: string;
-  return_name: string;
-  return_category: ReturnCategory;
-  affects_stock: number;
+  rettype_no: number;
+  rettype_name: string;
   description: string | null;
   is_active: number;
+  created_by?: number | null;
+  created_at?: string | null;
+  updated_by?: number | null;
+  update_at?: string | null;
+  company_no?: number;
 }
 
 export interface ItemInfoRecord {
   item_no: number;
-  item_code: string;
-  item_name: string;
-  short_name: string | null;
-  uom_no: number | null;
-  uom_code: string | null;
-  uom_name: string | null;
-  group_no: number | null;
-  group_code: string | null;
-  group_name: string | null;
-  item_type_no: number | null;
-  type_code: string | null;
-  type_name: string | null;
-  brand_name: string | null;
-  manufacturer: string | null;
-  purchase_price: number;
-  sales_price: number;
-  reorder_level: number;
-  is_expirable: number;
-  is_batch_tracked: number;
+  ud_item_no: string;
+  item_name: string | null;
   description: string | null;
+  parent_item_no: number | null;
+  parent_ud_item_no?: string | null;
+  parent_item_name?: string | null;
+  reorder_level: number | null;
+  is_expireable: number;
+  is_batch_required: number;
+  identify_type: ItemIdentifyType;
+  uom_no: number | null;
+  uom_code?: string | null;
+  uom_name?: string | null;
+  method_no: number | null;
+  generic_no: number | null;
+  product_type_no: number | null;
+  is_replaceable: number;
+  group_no: number | null;
+  group_code?: string | null;
+  group_name?: string | null;
+  manufacturer_no: number | null;
+  is_item: number;
+  item_type_no: number | null;
+  type_code?: string | null;
+  type_name?: string | null;
+  price: number | null;
+  mrp: number | null;
   is_active: number;
+  created_by?: number | null;
+  created_at?: string | null;
+  updated_by?: number | null;
+  update_at?: string | null;
+  company_no?: number;
 }
 
 export interface AllSetupData {
@@ -83,55 +107,62 @@ export interface AllSetupData {
 }
 
 export interface ItemFormState {
-  item_code: string;
+  item_no: number | null;
+  ud_item_no: string;
   item_name: string;
-  short_name: string;
-  uom_no: string;
-  group_no: string;
-  item_type_no: string;
-  brand_name: string;
-  manufacturer: string;
-  purchase_price: string;
-  sales_price: string;
-  reorder_level: string;
-  is_expirable: number;
-  is_batch_tracked: number;
   description: string;
+  parent_item_no: string;
+  reorder_level: string;
+  is_expireable: number;
+  is_batch_required: number;
+  identify_type: ItemIdentifyType;
+  uom_no: string;
+  method_no: string;
+  generic_no: string;
+  product_type_no: string;
+  is_replaceable: number;
+  group_no: string;
+  manufacturer_no: string;
+  is_item: number;
+  item_type_no: string;
+  price: string;
+  mrp: string;
   is_active: number;
+  created_at: string;
 }
 
 export interface UomFormState {
+  uom_no: number | null;
   uom_code: string;
   uom_name: string;
-  short_name: string;
-  precision_scale: string;
   description: string;
+  is_fraction: YesNoFlag;
   is_active: number;
+  created_at: string;
 }
 
 export interface GroupFormState {
-  group_code: string;
+  group_no: number | null;
   group_name: string;
-  parent_group_no: string;
   description: string;
   is_active: number;
+  created_at: string;
 }
 
 export interface ItemTypeFormState {
-  type_code: string;
+  type_no: number | null;
   type_name: string;
-  is_stockable: number;
   description: string;
   is_active: number;
+  created_at: string;
 }
 
 export interface ReturnTypeFormState {
-  return_code: string;
-  return_name: string;
-  return_category: ReturnCategory;
-  affects_stock: number;
+  rettype_no: number | null;
+  rettype_name: string;
   description: string;
   is_active: number;
+  created_at: string;
 }
 
 export interface AllSetupForms {
