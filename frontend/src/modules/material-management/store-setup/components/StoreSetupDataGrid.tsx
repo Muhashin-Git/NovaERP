@@ -29,9 +29,9 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { formatCurrentDateTime } from "@/lib/format";
+import { StatusBadge } from "@/modules/shared/setup";
 import { useToast } from "@/providers/ToastProvider";
-import { StatusBadge } from "../../all-setup/components/SetupSharedUi";
-import { formatCurrentDateTime } from "../../all-setup/constants";
 import { DEPT_TYPE_OPTIONS } from "../constants";
 import type {
   StoreDeleteTarget,

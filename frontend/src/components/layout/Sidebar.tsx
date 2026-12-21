@@ -25,7 +25,16 @@ import {
   X,
 } from "lucide-react";
 import { isActivePath, NAV_ITEMS, NAV_SECTIONS } from "@/config/navigation";
-import { EASE_CURVE, SPRING_NAV_PILL, TREE_TRANSITION } from "@/config/motion";
+import {
+  APPLE_BACKDROP_VARIANTS,
+  APPLE_EASE,
+  APPLE_POPOVER_VARIANTS,
+  APPLE_SHEET_SPRING,
+  APPLE_SIDEBAR_SPRING,
+  EASE_CURVE,
+  SPRING_NAV_PILL,
+  TREE_TRANSITION,
+} from "@/config/motion";
 import { ERP_MODULES, ERP_MODULE_MAP } from "@/modules/shared/registry";
 import type { UserProfile, WorkspaceStats } from "@/types";
 
@@ -752,7 +761,7 @@ export default function Sidebar({
       {/* Desktop Collapsible Rail */}
       <motion.aside
         animate={{ width: collapsed ? 76 : 276 }}
-        transition={{ duration: 0.22, ease: EASE_CURVE }}
+        transition={APPLE_SIDEBAR_SPRING}
         className="hidden lg:flex flex-col shrink-0 sticky top-0 h-screen bg-gradient-to-b from-white via-white to-indigo-50/40 dark:from-[#061612] dark:via-[#05110e] dark:to-[#04140f] backdrop-blur-2xl border-r border-slate-200/85 dark:border-emerald-300/[0.10] shadow-[4px_0_24px_-16px_rgba(15,23,42,0.12)] dark:shadow-[4px_0_28px_-14px_rgba(0,0,0,0.65)] z-30"
       >
         {/* Brand & Tenant Switcher */}
@@ -818,11 +827,11 @@ export default function Sidebar({
           <AnimatePresence>
             {workspaceOpen && !collapsed && (
               <motion.div
-                initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4, scale: 0.97 }}
-                transition={{ duration: 0.15, ease: EASE_CURVE }}
-                className="absolute left-3 right-3 top-[60px] z-50 rounded-2xl glass-elevated p-3 space-y-2.5"
+                variants={APPLE_POPOVER_VARIANTS}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="absolute left-3 right-3 top-[60px] z-50 rounded-2xl glass-elevated p-3 space-y-2.5 origin-top will-change-transform"
               >
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-semibold text-slate-500 dark:text-emerald-200/60 uppercase tracking-wider text-[10px]">
@@ -1030,18 +1039,18 @@ export default function Sidebar({
         {mobileOpen && (
           <>
             <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              variants={APPLE_BACKDROP_VARIANTS}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
               onClick={onCloseMobile}
-              className="fixed inset-0 z-40 bg-slate-950/50 dark:bg-[#010906]/75 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-40 bg-slate-950/50 dark:bg-[#010906]/75 backdrop-blur-md lg:hidden"
             />
             <motion.aside
-              initial={{ x: -290 }}
-              animate={{ x: 0 }}
-              exit={{ x: -290 }}
-              transition={{ duration: 0.22, ease: EASE_CURVE }}
-              className="fixed inset-y-0 left-0 z-50 w-[284px] bg-gradient-to-b from-white via-white to-indigo-50/40 dark:from-[#061612] dark:via-[#05110e] dark:to-[#04140f] backdrop-blur-2xl border-r border-slate-200/80 dark:border-emerald-300/[0.12] shadow-2xl flex flex-col lg:hidden"
+              initial={{ x: -290, opacity: 0.9 }}
+              animate={{ x: 0, opacity: 1, transition: APPLE_SHEET_SPRING }}
+              exit={{ x: -290, opacity: 0.9, transition: { duration: 0.22, ease: APPLE_EASE } }}
+              className="fixed inset-y-0 left-0 z-50 w-[284px] bg-gradient-to-b from-white via-white to-indigo-50/40 dark:from-[#061612] dark:via-[#05110e] dark:to-[#04140f] backdrop-blur-2xl border-r border-slate-200/80 dark:border-emerald-300/[0.12] shadow-2xl flex flex-col lg:hidden will-change-transform"
             >
               <div className="h-[64px] px-4 flex items-center justify-between border-b border-slate-200/75 dark:border-emerald-300/[0.08]">
                 <div className="flex items-center gap-2.5 min-w-0">

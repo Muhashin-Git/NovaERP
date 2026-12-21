@@ -1,11 +1,41 @@
 # NovaERP
 
-Modern web application template built with **Next.js (App Router + Tailwind CSS)**, **FastAPI**, and **PostgreSQL**, featuring **Device-Aware Email OTP Authentication**:
+Enterprise Resource Planning (ERP) platform built with **Next.js (App Router + Tailwind CSS + Framer Motion)**, **FastAPI**, and **PostgreSQL**, featuring **Device-Aware Email OTP Authentication** and modular ERP workspaces.
 
-- **Email OTP Login**: New devices verify once with a 6-digit SHA-256 hashed OTP sent via email.
-- **Trusted Device Persistence**: Verified devices are stored in PostgreSQL (`app_trusted_devices`), allowing future logins from the same device without OTP.
-- **Security & Devices Panel**: View and revoke trusted devices at any time.
-- **Standardized PostgreSQL Schema**: Every table (`sc_companyinfo` (`company_id`), `app_users` (`user_no`), `app_trusted_devices` (`device_no`), `app_otp_codes` (`otp_no`)) uses an auto-generated integer primary key and the 6 mandatory audit/company columns (`is_active`, `created_by`, `created_at`, `updated_by`, `update_at`, `company_no`).
+## Project Structure
+
+```text
+NovaERP/
+├── backend/
+│   ├── app/
+│   │   ├── api/                 # Core auth & dashboard API routes + dependencies
+│   │   ├── core/                # Config, database, security, rate limiting, email
+│   │   ├── models/              # SQLAlchemy ORM models (with audit mixin)
+│   │   ├── modules/             # Modular ERP domains (router / schemas / service)
+│   │   │   ├── material_management/
+│   │   │   └── procurement/
+│   │   ├── schemas/             # Core auth/company Pydantic schemas
+│   │   ├── init_db.py           # Database initializer & seed script
+│   │   └── main.py              # FastAPI entrypoint
+│   ├── Dockerfile
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── app/                 # Next.js App Router pages & layouts
+│   │   ├── components/          # Reusable UI, layout, auth, and commerce components
+│   │   ├── config/              # Motion presets, navigation, commerce config
+│   │   ├── lib/                 # API client, device fingerprint, formatters
+│   │   ├── modules/             # Feature modules (material-management, procurement, shared)
+│   │   ├── providers/           # Motion, Theme, and Toast providers
+│   │   └── types/               # Shared TypeScript interfaces
+│   ├── Dockerfile
+│   └── package.json
+├── database/
+│   ├── schema.sql               # PostgreSQL reference schema
+│   └── migrations/              # SQL migration scripts
+├── docker-compose.yml
+└── render.yaml
+```
 
 ## Quick Start
 

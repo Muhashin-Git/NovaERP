@@ -1,10 +1,10 @@
 import { ShieldCheck, UserCheck, Warehouse } from "lucide-react";
-import type { SelectOption } from "../all-setup/components/SetupFormControls";
-import { formatCurrentDateTime } from "../all-setup/constants";
+import { formatCurrentDateTime } from "@/lib/format";
+import type { SelectOption } from "@/modules/shared/setup";
 import type {
   EmployeeVerifierDeptFormState,
-  EmployeeWorkingDeptFormState,
   StoreFormState,
+  StorePrivilegeFormState,
   StoreSetupData,
   StoreTabDefinition,
 } from "./types";
@@ -19,17 +19,17 @@ export const STORE_SETUP_TABS: StoreTabDefinition[] = [
     icon: Warehouse,
   },
   {
-    key: "employee-working-department",
-    label: "Employee Working Department",
-    singular: "Working Department",
+    key: "store-privilege",
+    label: "Store Privilege",
+    singular: "Store Privilege",
     description:
-      "Assign employees to operational stores/departments, working zones, shifts, access roles, and stock handling permissions.",
+      "Assign employees (Emp No) to operational stores/departments (Dept No) in HR_EMPWORKINGDEPT to grant store working privileges.",
     icon: UserCheck,
   },
   {
-    key: "employee-verifier-department",
-    label: "Employee Verifier Department",
-    singular: "Verifier Department",
+    key: "verify-privilege",
+    label: "Verify Privilege",
+    singular: "Verify Privilege",
     description:
       "Designate authorized employee verifiers per department/store with approval levels, document scopes, and verification limits.",
     icon: ShieldCheck,
@@ -38,7 +38,7 @@ export const STORE_SETUP_TABS: StoreTabDefinition[] = [
 
 export const EMPTY_STORE_SETUP_DATA: StoreSetupData = {
   stores: [],
-  working_departments: [],
+  store_privileges: [],
   verifier_departments: [],
 };
 
@@ -52,33 +52,6 @@ export const DEPT_TYPE_OPTIONS: SelectOption[] = [
   { value: "Cold Storage", code: "COLD", label: "Cold Storage" },
   { value: "Quarantine Store", code: "QAR", label: "Quarantine Store" },
   { value: "General Dept", code: "GEN", label: "General Department" },
-];
-
-export const DEPARTMENT_OPTIONS: SelectOption[] = [
-  { value: "Material Management", code: "MM", label: "Material Management" },
-  { value: "Supply Chain & Logistics", code: "SCM", label: "Supply Chain & Logistics" },
-  { value: "Procurement", code: "PRC", label: "Procurement" },
-  { value: "Pharmacy", code: "PHR", label: "Pharmacy" },
-  { value: "Quality Assurance", code: "QA", label: "Quality Assurance" },
-  { value: "Operations", code: "OPS", label: "Operations" },
-  { value: "Engineering & Maintenance", code: "ENG", label: "Engineering & Maintenance" },
-];
-
-export const ACCESS_ROLE_OPTIONS: SelectOption[] = [
-  { value: "Store Manager", code: "MGR", label: "Store Manager" },
-  { value: "Store Keeper", code: "KPR", label: "Store Keeper" },
-  { value: "Stock Issuer", code: "ISS", label: "Stock Issuer" },
-  { value: "Goods Receiver", code: "RCV", label: "Goods Receiver" },
-  { value: "QA Inspector", code: "QAI", label: "QA Inspector" },
-  { value: "Audit Viewer", code: "AUD", label: "Audit Viewer" },
-];
-
-export const SHIFT_OPTIONS: SelectOption[] = [
-  { value: "General (09:00–17:00)", code: "GEN", label: "General (09:00–17:00)" },
-  { value: "Morning Shift", code: "MRN", label: "Morning Shift" },
-  { value: "Evening Shift", code: "EVN", label: "Evening Shift" },
-  { value: "Night Shift", code: "NGT", label: "Night Shift" },
-  { value: "Rotational", code: "ROT", label: "Rotational" },
 ];
 
 export const VERIFICATION_LEVEL_OPTIONS: SelectOption[] = [
@@ -119,22 +92,11 @@ export function createInitialStoreForm(): StoreFormState {
   };
 }
 
-export function createInitialWorkingDeptForm(): EmployeeWorkingDeptFormState {
+export function createInitialStorePrivilegeForm(): StorePrivilegeFormState {
   return {
-    working_dept_no: null,
-    employee_code: "",
-    employee_name: "",
-    designation: "",
-    department: "",
+    workindept_no: null,
+    emp_no: "",
     dept_no: "",
-    working_zone: "",
-    access_role: "Store Keeper",
-    shift_name: "General (09:00–17:00)",
-    effective_from: new Date().toISOString().slice(0, 10),
-    remarks: "",
-    is_primary_dept: 1,
-    can_receive: 1,
-    can_issue: 1,
     is_active: 1,
     created_at: formatCurrentDateTime(),
   };

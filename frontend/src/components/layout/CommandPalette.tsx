@@ -19,7 +19,11 @@ import {
   Sun,
 } from "lucide-react";
 import { NAV_ITEMS } from "@/config/navigation";
-import { EASE_CURVE } from "@/config/motion";
+import {
+  APPLE_BACKDROP_VARIANTS,
+  APPLE_SPOTLIGHT_VARIANTS,
+} from "@/config/motion";
+import { ModalPortal } from "@/components/ui/ModalPortal";
 import { ALL_ERP_SCREENS, ERP_MODULE_MAP } from "@/modules/shared/registry";
 import type { ThemePreference, UiDensity } from "@/providers/ThemeProvider";
 
@@ -263,22 +267,26 @@ export default function CommandPalette({
   }, [filtered]);
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="fixed inset-0 z-50 bg-slate-950/45 dark:bg-[#010906]/70 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
-        >
+    <ModalPortal>
+      <AnimatePresence>
+        {open && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: -10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: -6 }}
-            transition={{ duration: 0.16, ease: EASE_CURVE }}
+            variants={APPLE_BACKDROP_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            onClick={onClose}
+            className="fixed inset-0 z-[70] bg-slate-950/45 dark:bg-[#010906]/70 backdrop-blur-md flex items-start justify-center pt-[10vh] px-4"
+          >
+          <motion.div
+            variants={APPLE_SPOTLIGHT_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            role="dialog"
+            aria-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[560px] rounded-2xl glass-elevated overflow-hidden"
+            className="relative w-full max-w-[580px] rounded-[22px] glass-elevated overflow-hidden will-change-transform shadow-[0_32px_90px_-20px_rgba(15,23,42,0.32),0_0_0_1px_rgba(255,255,255,0.65)_inset] dark:shadow-[0_36px_100px_-20px_rgba(0,0,0,0.92),0_0_0_1px_rgba(110,231,183,0.1)_inset]"
           >
             <div className="top-sheen" />
 
@@ -396,7 +404,8 @@ export default function CommandPalette({
             </div>
           </motion.div>
         </motion.div>
-      )}
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

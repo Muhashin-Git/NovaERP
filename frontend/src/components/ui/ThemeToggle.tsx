@@ -3,6 +3,7 @@
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Moon, Sun } from "lucide-react";
+import { APPLE_MODAL_SPRING } from "@/config/motion";
 import { useTheme } from "@/providers/ThemeProvider";
 
 export default function ThemeToggle({ compact = false }: { compact?: boolean }) {
@@ -24,20 +25,20 @@ export default function ThemeToggle({ compact = false }: { compact?: boolean }) 
           {isDark ? (
             <motion.span
               key="sun"
-              initial={{ y: 10, opacity: 0, rotate: -45 }}
-              animate={{ y: 0, opacity: 1, rotate: 0 }}
-              exit={{ y: -10, opacity: 0, rotate: 45 }}
-              transition={{ duration: 0.18 }}
+              initial={{ y: 10, opacity: 0, rotate: -45, scale: 0.8 }}
+              animate={{ y: 0, opacity: 1, rotate: 0, scale: 1 }}
+              exit={{ y: -10, opacity: 0, rotate: 45, scale: 0.8 }}
+              transition={APPLE_MODAL_SPRING}
             >
               <Sun className="h-4 w-4 text-amber-400" />
             </motion.span>
           ) : (
             <motion.span
               key="moon"
-              initial={{ y: 10, opacity: 0, rotate: 45 }}
-              animate={{ y: 0, opacity: 1, rotate: 0 }}
-              exit={{ y: -10, opacity: 0, rotate: -45 }}
-              transition={{ duration: 0.18 }}
+              initial={{ y: 10, opacity: 0, rotate: 45, scale: 0.8 }}
+              animate={{ y: 0, opacity: 1, rotate: 0, scale: 1 }}
+              exit={{ y: -10, opacity: 0, rotate: -45, scale: 0.8 }}
+              transition={APPLE_MODAL_SPRING}
             >
               <Moon className="h-4 w-4 text-indigo-600" />
             </motion.span>

@@ -24,6 +24,7 @@ import { getDeviceMetadata } from "@/lib/device";
 import { EASE_CURVE } from "@/config/motion";
 import { useToast } from "@/providers/ToastProvider";
 import { DeviceIcon } from "@/components/ui/DeviceIcon";
+import { ConfirmDialog } from "@/components/ui/ModalDialog";
 import type { TrustedDevice } from "@/types";
 
 export default function SecurityPage() {
@@ -369,61 +370,16 @@ export default function SecurityPage() {
         )}
       </section>
 
-      <AnimatePresence>
-        {confirmRevokeAll && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => !revokingAll && setConfirmRevokeAll(false)}
-            className="fixed inset-0 z-50 bg-slate-950/50 dark:bg-[#010906]/75 backdrop-blur-sm flex items-center justify-center p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 8 }}
-              transition={{ duration: 0.18, ease: EASE_CURVE }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md rounded-2xl glass-elevated p-6 overflow-hidden"
-            >
-              <div className="top-sheen" />
-              <div className="flex items-start gap-3.5">
-                <div className="h-10 w-10 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-400/30 flex items-center justify-center shrink-0">
-                  <ShieldAlert className="h-5 w-5 text-rose-600 dark:text-rose-300" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-emerald-50">
-                    Revoke all trusted devices?
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-emerald-100/70 mt-1 leading-relaxed">
-                    This will immediately sign out your current session and require Email OTP verification on every device next time you sign in.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex items-center justify-end gap-2.5">
-                <button
-                  type="button"
-                  disabled={revokingAll}
-                  onClick={() => setConfirmRevokeAll(false)}
-                  className="rounded-xl border border-slate-200 dark:border-emerald-300/[0.15] bg-white dark:bg-emerald-300/[0.06] hover:bg-slate-50 dark:hover:bg-emerald-300/[0.12] px-4 py-2 text-xs font-semibold text-slate-700 dark:text-emerald-100 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={revokingAll}
-                  onClick={handleRevokeAll}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 px-4 py-2 text-xs font-semibold text-white shadow-sm transition"
-                >
-                  {revokingAll && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  {revokingAll ? "Revoking..." : "Revoke All & Sign Out"}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ConfirmDialog
+        open={confirmRevokeAll}
+        title="Revoke all trusted devices?"
+        icon={ShieldAlert}
+        description="This will immediately sign out your current session and require Email OTP verification on every device next time you sign in."
+        confirmLabel={revokingAll ? "Revoking..." : "Revoke All & Sign Out"}
+        isLoading={revokingAll}
+        onCancel={() => setConfirmRevokeAll(false)}
+        onConfirm={handleRevokeAll}
+      />
     </div>
   );
 }

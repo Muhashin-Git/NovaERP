@@ -2,23 +2,24 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { formatCurrentDateTime } from "@/lib/format";
 import { useToast } from "@/providers/ToastProvider";
-import { formatCurrentDateTime } from "../../all-setup/constants";
 import {
   EMPTY_STORE_SETUP_DATA,
   STORE_SETUP_TABS,
   createInitialStoreForm,
+  createInitialStorePrivilegeForm,
   createInitialVerifierDeptForm,
-  createInitialWorkingDeptForm,
 } from "../constants";
 import type {
+  EmployeeOption,
   EmployeeVerifierDeptFormState,
   EmployeeVerifierDeptRecord,
-  EmployeeWorkingDeptFormState,
-  EmployeeWorkingDeptRecord,
   StoreDeleteTarget,
   StoreEditingTarget,
   StoreFormState,
+  StorePrivilegeFormState,
+  StorePrivilegeRecord,
   StoreRecord,
   StoreSetupData,
   StoreSetupForms,
@@ -29,16 +30,17 @@ import { exportStoreSetupTabCsv, exportStoresCsv } from "../utils/exportCsv";
 
 export function useStoreSetupState() {
   const { toast } = useToast();
-  const nextWorkingNoRef = useRef(1);
   const nextVerifierNoRef = useRef(1);
 
   const [activeTab, setActiveTab] = useState<StoreSetupTabKey>("store-setup");
   const [data, setData] = useState<StoreSetupData>(EMPTY_STORE_SETUP_DATA);
+  const [employeeOptions, setEmployeeOptions] = useState<EmployeeOption[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StoreStatusFilter>("ALL");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [isLoadingStores, setIsLoadingStores] = useState(true);
+  const [isLoadingStorePrivileges, setIsLoadingStorePrivileges] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [editing, setEditing] = useState<StoreEditingTarget | null>(null);
@@ -46,7 +48,7 @@ export function useStoreSetupState() {
 
   const [forms, setForms] = useState<StoreSetupForms>(() => ({
     store: createInitialStoreForm(),
-    workingDept: createInitialWorkingDeptForm(),
+    storePrivilege: createInitialStorePrivilegeForm(),
     verifierDept: createInitialVerifierDeptForm(),
   }));
 
@@ -63,12 +65,16 @@ export function useStoreSetupState() {
         setData((prev) => ({
           ...prev,
           stores,
-          working_departments: prev.working_departments.map((wd) => {
-            if (!wd.dept_no) return wd;
-            const matched = stores.find((s) => s.dept_no === wd.dept_no);
+          store_privileges: prev.store_privileges.map((sp) => {
+            const matched = stores.find((s) => s.dept_no === sp.dept_no);
             return matched
-              ? { ...wd, ud_dept_no: matched.ud_dept_no, dept_name: matched.dept_name }
-              : wd;
+              ? {
+                  ...sp,
+                  ud_dept_no: matched.ud_dept_no,
+                  dept_name: matched.dept_name,
+                  dept_type: matched.dept_type,
+                }
+              : sp;
           }),
           verifier_departments: prev.verifier_departments.map((vd) => {
             if (!vd.dept_no) return vd;
@@ -94,16 +100,64 @@ export function useStoreSetupState() {
     [toast]
   );
 
+  const loadStorePrivilegesFromApi = useCallback(
+    async (silent = false) => {
+      setIsLoadingStorePrivileges(true);
+      try {
+        const privileges = await apiRequest<StorePrivilegeRecord[]>(
+          "/material-management/store-privileges"
+        );
+        setData((prev) => ({
+          ...prev,
+          store_privileges: privileges,
+        }));
+      } catch (err) {
+        if (!silent) {
+          toast({
+            title: "Could not load Store Privilege",
+            description:
+              err instanceof Error
+                ? err.message
+                : "Failed to fetch HR_EMPWORKINGDEPT records.",
+            variant: "error",
+          });
+        }
+      } finally {
+        setIsLoadingStorePrivileges(false);
+      }
+    },
+    [toast]
+  );
+
+  const loadEmployeesFromApi = useCallback(async () => {
+    try {
+      const employees = await apiRequest<EmployeeOption[]>(
+        "/material-management/employees"
+      );
+      setEmployeeOptions(employees);
+    } catch {
+      // Optional lookup helper; user can still enter numeric emp_no directly
+    }
+  }, []);
+
   useEffect(() => {
-    void loadStoresFromApi(true);
-  }, [loadStoresFromApi]);
+    void Promise.all([
+      loadStoresFromApi(true),
+      loadStorePrivilegesFromApi(true),
+      loadEmployeesFromApi(),
+    ]);
+  }, [loadStoresFromApi, loadStorePrivilegesFromApi, loadEmployeesFromApi]);
 
   // Sync initial tab from URL (?tab=...)
   useEffect(() => {
     if (typeof window === "undefined") return;
     const raw = new URLSearchParams(window.location.search).get("tab");
     const mapped =
-      raw === "employee-working-area" ? "employee-working-department" : raw;
+      raw === "employee-working-area" || raw === "employee-working-department"
+        ? "store-privilege"
+        : raw === "employee-verifier-department"
+        ? "verify-privilege"
+        : raw;
     if (mapped && STORE_SETUP_TABS.some((t) => t.key === mapped)) {
       setActiveTab(mapped as StoreSetupTabKey);
     }
@@ -137,16 +191,31 @@ export function useStoreSetupState() {
     setStatusFilter("ALL");
     if (activeTab === "store-setup") {
       await loadStoresFromApi(false);
+    } else if (activeTab === "store-privilege") {
+      await Promise.all([
+        loadStorePrivilegesFromApi(false),
+        loadStoresFromApi(true),
+        loadEmployeesFromApi(),
+      ]);
     }
     toast({
       title: `${activeTabDef.label} refreshed`,
       description:
         activeTab === "store-setup"
           ? "Reloaded HR_DEPTINFO records from PostgreSQL and cleared filters."
+          : activeTab === "store-privilege"
+          ? "Reloaded HR_EMPWORKINGDEPT records from PostgreSQL and cleared filters."
           : "Cleared active search and status filters.",
       variant: "info",
     });
-  }, [activeTab, activeTabDef.label, loadStoresFromApi, toast]);
+  }, [
+    activeTab,
+    activeTabDef.label,
+    loadEmployeesFromApi,
+    loadStorePrivilegesFromApi,
+    loadStoresFromApi,
+    toast,
+  ]);
 
   const matchesStatus = useCallback(
     (isActive: number) =>
@@ -177,21 +246,18 @@ export function useStoreSetupState() {
             r.description
           )
       ),
-      working_departments: data.working_departments.filter(
+      store_privileges: data.store_privileges.filter(
         (r) =>
           matchesStatus(r.is_active) &&
           includes(
-            String(r.working_dept_no),
-            r.employee_code,
-            r.employee_name,
-            r.designation,
-            r.department,
+            String(r.workindept_no),
+            String(r.emp_no),
+            r.emp_name,
+            r.emp_email,
+            String(r.dept_no),
             r.ud_dept_no,
             r.dept_name,
-            r.working_zone,
-            r.access_role,
-            r.shift_name,
-            r.remarks
+            r.dept_type
           )
       ),
       verifier_departments: data.verifier_departments.filter(
@@ -215,8 +281,8 @@ export function useStoreSetupState() {
   const tabCounts = useMemo<Record<StoreSetupTabKey, number>>(
     () => ({
       "store-setup": data.stores.length,
-      "employee-working-department": data.working_departments.length,
-      "employee-verifier-department": data.verifier_departments.length,
+      "store-privilege": data.store_privileges.length,
+      "verify-privilege": data.verifier_departments.length,
     }),
     [data]
   );
@@ -224,8 +290,8 @@ export function useStoreSetupState() {
   const currentFilteredCount =
     activeTab === "store-setup"
       ? filteredData.stores.length
-      : activeTab === "employee-working-department"
-      ? filteredData.working_departments.length
+      : activeTab === "store-privilege"
+      ? filteredData.store_privileges.length
       : filteredData.verifier_departments.length;
 
   const activeStores = useMemo(
@@ -246,11 +312,11 @@ export function useStoreSetupState() {
     setForms((prev) => ({ ...prev, store: { ...prev.store, ...patch } }));
   }, []);
 
-  const updateWorkingDeptForm = useCallback(
-    (patch: Partial<EmployeeWorkingDeptFormState>) => {
+  const updateStorePrivilegeForm = useCallback(
+    (patch: Partial<StorePrivilegeFormState>) => {
       setForms((prev) => ({
         ...prev,
-        workingDept: { ...prev.workingDept, ...patch },
+        storePrivilege: { ...prev.storePrivilege, ...patch },
       }));
     },
     []
@@ -273,8 +339,8 @@ export function useStoreSetupState() {
       if (activeTab === "store-setup") {
         return { ...prev, store: createInitialStoreForm() };
       }
-      if (activeTab === "employee-working-department") {
-        return { ...prev, workingDept: createInitialWorkingDeptForm() };
+      if (activeTab === "store-privilege") {
+        return { ...prev, storePrivilege: createInitialStorePrivilegeForm() };
       }
       return { ...prev, verifierDept: createInitialVerifierDeptForm() };
     });
@@ -311,27 +377,16 @@ export function useStoreSetupState() {
         };
       }
 
-      if (target.tab === "employee-working-department") {
+      if (target.tab === "store-privilege") {
         const row = target.record;
         return {
           ...prev,
-          workingDept: {
-            working_dept_no: row.working_dept_no,
-            employee_code: row.employee_code,
-            employee_name: row.employee_name,
-            designation: row.designation || "",
-            department: row.department || "",
-            dept_no: row.dept_no ? String(row.dept_no) : "",
-            working_zone: row.working_zone,
-            access_role: row.access_role,
-            shift_name: row.shift_name || "",
-            effective_from: row.effective_from || "",
-            remarks: row.remarks || "",
-            is_primary_dept: row.is_primary_dept,
-            can_receive: row.can_receive,
-            can_issue: row.can_issue,
-            is_active: row.is_active,
-            created_at: row.created_at,
+          storePrivilege: {
+            workindept_no: row.workindept_no,
+            emp_no: String(row.emp_no),
+            dept_no: String(row.dept_no),
+            is_active: row.is_active ?? 1,
+            created_at: formatCurrentDateTime(row.created_at),
           },
         };
       }
@@ -424,14 +479,19 @@ export function useStoreSetupState() {
                     return r;
                   })
                 : [saved, ...prev.stores],
-            working_departments:
+            store_privileges:
               editId !== null
-                ? prev.working_departments.map((wd) =>
-                    wd.dept_no === editId
-                      ? { ...wd, ud_dept_no: saved.ud_dept_no, dept_name: saved.dept_name }
-                      : wd
+                ? prev.store_privileges.map((sp) =>
+                    sp.dept_no === editId
+                      ? {
+                          ...sp,
+                          ud_dept_no: saved.ud_dept_no,
+                          dept_name: saved.dept_name,
+                          dept_type: saved.dept_type,
+                        }
+                      : sp
                   )
-                : prev.working_departments,
+                : prev.store_privileges,
             verifier_departments:
               editId !== null
                 ? prev.verifier_departments.map((vd) =>
@@ -460,64 +520,82 @@ export function useStoreSetupState() {
         return;
       }
 
-      if (activeTab === "employee-working-department") {
-        const f = forms.workingDept;
-        const empCode = f.employee_code.trim().toUpperCase();
-        const empName = f.employee_name.trim();
-        const zoneName = f.working_zone.trim();
-        if (!empCode || !empName || !zoneName) {
-          setFormError("Employee ID, Employee Name, and Working Zone are required.");
+      if (activeTab === "store-privilege") {
+        const f = forms.storePrivilege;
+        const rawEmp = f.emp_no.trim();
+        const rawDept = f.dept_no.trim();
+        const empNo = Number(rawEmp);
+        const deptNo = Number(rawDept);
+
+        if (!rawEmp || !Number.isInteger(empNo) || empNo < 1) {
+          setFormError("Employee is required.");
+          return;
+        }
+        if (!rawDept || !Number.isInteger(deptNo) || deptNo < 1) {
+          setFormError("Store / Department (Dept No) is required.");
           return;
         }
 
         const editId =
-          editing?.tab === "employee-working-department"
-            ? editing.record.working_dept_no
+          editing?.tab === "store-privilege"
+            ? editing.record.workindept_no
             : null;
-        const deptNo = f.dept_no ? Number(f.dept_no) : null;
-        const matchedStore = data.stores.find((s) => s.dept_no === deptNo);
-
-        const record: EmployeeWorkingDeptRecord = {
-          working_dept_no: editId ?? nextWorkingNoRef.current++,
-          employee_code: empCode,
-          employee_name: empName,
-          designation: f.designation.trim() || null,
-          department: f.department.trim() || null,
+        const payload = {
+          emp_no: empNo,
           dept_no: deptNo,
-          ud_dept_no: matchedStore?.ud_dept_no ?? null,
-          dept_name: matchedStore?.dept_name ?? null,
-          working_zone: zoneName,
-          access_role: f.access_role || "Store Keeper",
-          shift_name: f.shift_name.trim() || null,
-          effective_from: f.effective_from || null,
-          remarks: f.remarks.trim() || null,
-          is_primary_dept: f.is_primary_dept,
-          can_receive: f.can_receive,
-          can_issue: f.can_issue,
           is_active: f.is_active,
-          created_at: editId !== null ? f.created_at : formatCurrentDateTime(),
         };
 
-        setData((prev) => ({
-          ...prev,
-          working_departments:
+        setIsSaving(true);
+        try {
+          const saved =
             editId !== null
-              ? prev.working_departments.map((r) =>
-                  r.working_dept_no === editId ? record : r
+              ? await apiRequest<StorePrivilegeRecord>(
+                  `/material-management/store-privileges/${editId}`,
+                  {
+                    method: "PUT",
+                    body: JSON.stringify(payload),
+                  }
                 )
-              : [record, ...prev.working_departments],
-        }));
+              : await apiRequest<StorePrivilegeRecord>(
+                  "/material-management/store-privileges",
+                  {
+                    method: "POST",
+                    body: JSON.stringify(payload),
+                  }
+                );
 
-        toast({
-          title: `${activeTabDef.singular} ${editing ? "updated" : "added"}`,
-          description: `Updated ${activeTabDef.label} in current UI session.`,
-          variant: "success",
-        });
-        setModalOpen(false);
+          setData((prev) => ({
+            ...prev,
+            store_privileges:
+              editId !== null
+                ? prev.store_privileges.map((r) =>
+                    r.workindept_no === editId ? saved : r
+                  )
+                : [saved, ...prev.store_privileges],
+          }));
+
+          toast({
+            title: `Store Privilege ${editId !== null ? "updated" : "created"}`,
+            description: `Saved #${saved.workindept_no} (Emp #${saved.emp_no} → ${
+              saved.dept_name || `Dept #${saved.dept_no}`
+            }) to HR_EMPWORKINGDEPT.`,
+            variant: "success",
+          });
+          setModalOpen(false);
+        } catch (err) {
+          setFormError(
+            err instanceof Error
+              ? err.message
+              : "Failed to save store privilege to HR_EMPWORKINGDEPT."
+          );
+        } finally {
+          setIsSaving(false);
+        }
         return;
       }
 
-      // Employee Verifier Department (UI-only session state)
+      // Verify Privilege (UI-only session state)
       const f = forms.verifierDept;
       const empCode = f.employee_code.trim().toUpperCase();
       const empName = f.employee_name.trim();
@@ -537,7 +615,7 @@ export function useStoreSetupState() {
       }
 
       const editId =
-        editing?.tab === "employee-verifier-department"
+        editing?.tab === "verify-privilege"
           ? editing.record.verifier_no
           : null;
       const deptNo = f.dept_no ? Number(f.dept_no) : null;
@@ -604,11 +682,6 @@ export function useStoreSetupState() {
                   }
                 : s
             ),
-          working_departments: prev.working_departments.map((wd) =>
-            wd.dept_no === id
-              ? { ...wd, dept_no: null, ud_dept_no: null, dept_name: null }
-              : wd
-          ),
           verifier_departments: prev.verifier_departments.map((vd) =>
             vd.dept_no === id
               ? { ...vd, dept_no: null, ud_dept_no: null, dept_name: null }
@@ -633,21 +706,43 @@ export function useStoreSetupState() {
       return;
     }
 
-    if (tab === "employee-working-department") {
-      setData((prev) => ({
-        ...prev,
-        working_departments: prev.working_departments.filter(
-          (r) => r.working_dept_no !== id
-        ),
-      }));
-    } else {
-      setData((prev) => ({
-        ...prev,
-        verifier_departments: prev.verifier_departments.filter(
-          (r) => r.verifier_no !== id
-        ),
-      }));
+    if (tab === "store-privilege") {
+      try {
+        await apiRequest(`/material-management/store-privileges/${id}`, {
+          method: "DELETE",
+        });
+        setData((prev) => ({
+          ...prev,
+          store_privileges: prev.store_privileges.filter(
+            (r) => r.workindept_no !== id
+          ),
+        }));
+        toast({
+          title: "Store Privilege deleted",
+          description: `Removed "${label}" from HR_EMPWORKINGDEPT.`,
+          variant: "success",
+        });
+      } catch (err) {
+        toast({
+          title: "Delete failed",
+          description:
+            err instanceof Error
+              ? err.message
+              : "Could not delete store privilege record.",
+          variant: "error",
+        });
+      } finally {
+        setDeleteTarget(null);
+      }
+      return;
     }
+
+    setData((prev) => ({
+      ...prev,
+      verifier_departments: prev.verifier_departments.filter(
+        (r) => r.verifier_no !== id
+      ),
+    }));
 
     toast({
       title: "Record removed",
@@ -764,11 +859,6 @@ export function useStoreSetupState() {
                   }
                 : s
             ),
-          working_departments: prev.working_departments.map((wd) =>
-            wd.dept_no && idSet.has(wd.dept_no)
-              ? { ...wd, dept_no: null, ud_dept_no: null, dept_name: null }
-              : wd
-          ),
           verifier_departments: prev.verifier_departments.map((vd) =>
             vd.dept_no && idSet.has(vd.dept_no)
               ? { ...vd, dept_no: null, ud_dept_no: null, dept_name: null }
@@ -826,15 +916,17 @@ export function useStoreSetupState() {
     currentFilteredCount,
     activeStores,
     parentStoreOptions,
+    employeeOptions,
     modalOpen,
     setModalOpen,
     isLoadingStores,
+    isLoadingStorePrivileges,
     isSaving,
     formError,
     isEditing: Boolean(editing),
     forms,
     updateStoreForm,
-    updateWorkingDeptForm,
+    updateStorePrivilegeForm,
     updateVerifierDeptForm,
     deleteTarget,
     setDeleteTarget,

@@ -2,14 +2,16 @@
 
 import React from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ChevronRight, Download, FolderCog, Plus, RefreshCw } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/ModalDialog";
+import { APPLE_TAB_CONTENT_VARIANTS } from "@/config/motion";
 import { ERP_MODULE_MAP, findErpScreen } from "@/modules/shared/registry";
-import { DeleteConfirmModal } from "./components/DeleteConfirmModal";
+import { SetupToolbar } from "@/modules/shared/setup";
 import { ItemInfoDataGrid } from "./components/ItemInfoDataGrid";
 import { SetupDataTable } from "./components/SetupDataTable";
 import { SetupFormModal } from "./components/SetupFormModal";
 import { SetupTabBar } from "./components/SetupTabBar";
-import { SetupToolbar } from "./components/SetupToolbar";
 import { useAllSetupState } from "./hooks/useAllSetupState";
 
 export default function AllSetupWorkspace() {
@@ -109,47 +111,58 @@ export default function AllSetupWorkspace() {
           onSelectTab={state.handleTabChange}
         />
 
-        {state.activeTab === "item-info" ? (
-          <ItemInfoDataGrid
-            allItems={state.allItems}
-            filteredItems={state.filteredData.items}
-            activeTabDef={state.activeTabDef}
-            isLoading={state.isLoadingItems}
-            statusFilter={state.statusFilter}
-            onStatusFilterChange={state.setStatusFilter}
-            searchQuery={state.searchQuery}
-            onSearchQueryChange={state.setSearchQuery}
-            onCreate={state.openCreateModal}
-            onEdit={state.openEditModal}
-            onDuplicate={state.openDuplicateItemModal}
-            onRequestDelete={state.setDeleteTarget}
-            onBulkToggleStatus={state.handleBulkToggleItemStatus}
-            onBulkDelete={state.handleBulkDeleteItems}
-            onExportSelected={state.handleExportSelectedItemsCsv}
-          />
-        ) : (
-          <>
-            <SetupToolbar
-              tabLabel={state.activeTabDef.label}
-              statusFilter={state.statusFilter}
-              onStatusFilterChange={state.setStatusFilter}
-              searchQuery={state.searchQuery}
-              onSearchQueryChange={state.setSearchQuery}
-              filteredCount={state.currentFilteredCount}
-              totalCount={state.tabCounts[state.activeTab]}
-            />
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={state.activeTab}
+            variants={APPLE_TAB_CONTENT_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="flex-1 flex flex-col"
+          >
+            {state.activeTab === "item-info" ? (
+              <ItemInfoDataGrid
+                allItems={state.allItems}
+                filteredItems={state.filteredData.items}
+                activeTabDef={state.activeTabDef}
+                isLoading={state.isLoadingItems}
+                statusFilter={state.statusFilter}
+                onStatusFilterChange={state.setStatusFilter}
+                searchQuery={state.searchQuery}
+                onSearchQueryChange={state.setSearchQuery}
+                onCreate={state.openCreateModal}
+                onEdit={state.openEditModal}
+                onDuplicate={state.openDuplicateItemModal}
+                onRequestDelete={state.setDeleteTarget}
+                onBulkToggleStatus={state.handleBulkToggleItemStatus}
+                onBulkDelete={state.handleBulkDeleteItems}
+                onExportSelected={state.handleExportSelectedItemsCsv}
+              />
+            ) : (
+              <>
+                <SetupToolbar
+                  tabLabel={state.activeTabDef.label}
+                  statusFilter={state.statusFilter}
+                  onStatusFilterChange={state.setStatusFilter}
+                  searchQuery={state.searchQuery}
+                  onSearchQueryChange={state.setSearchQuery}
+                  filteredCount={state.currentFilteredCount}
+                  totalCount={state.tabCounts[state.activeTab]}
+                />
 
-            <SetupDataTable
-              activeTab={state.activeTab}
-              activeTabDef={state.activeTabDef}
-              filteredData={state.filteredData}
-              hasQuery={Boolean(state.searchQuery.trim() || state.statusFilter !== "ALL")}
-              onCreate={state.openCreateModal}
-              onEdit={state.openEditModal}
-              onRequestDelete={state.setDeleteTarget}
-            />
-          </>
-        )}
+                <SetupDataTable
+                  activeTab={state.activeTab}
+                  activeTabDef={state.activeTabDef}
+                  filteredData={state.filteredData}
+                  hasQuery={Boolean(state.searchQuery.trim() || state.statusFilter !== "ALL")}
+                  onCreate={state.openCreateModal}
+                  onEdit={state.openEditModal}
+                  onRequestDelete={state.setDeleteTarget}
+                />
+              </>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </section>
 
       <SetupFormModal
@@ -177,9 +190,18 @@ export default function AllSetupWorkspace() {
         onChangeReturnType={state.updateReturnTypeForm}
       />
 
-      <DeleteConfirmModal
-        target={state.deleteTarget}
-        singularLabel={state.activeTabDef.singular}
+      <ConfirmDialog
+        open={Boolean(state.deleteTarget)}
+        title={`Delete ${state.activeTabDef.singular}?`}
+        description={
+          <>
+            Are you sure you want to permanently delete{" "}
+            <span className="font-semibold text-slate-800 dark:text-emerald-100">
+              {state.deleteTarget?.label}
+            </span>
+            ? This action cannot be undone.
+          </>
+        }
         onCancel={() => state.setDeleteTarget(null)}
         onConfirm={state.handleConfirmDelete}
       />

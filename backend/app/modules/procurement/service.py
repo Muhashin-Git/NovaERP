@@ -1,13 +1,4 @@
-from pydantic import BaseModel
-
-
-class ProcurementOverview(BaseModel):
-    module: str
-    code: str
-    setup_count: int
-    transaction_count: int
-    report_count: int
-    status: str
+from app.modules.procurement.schemas import ProcurementOverview
 
 
 PROCUREMENT_MENU = {

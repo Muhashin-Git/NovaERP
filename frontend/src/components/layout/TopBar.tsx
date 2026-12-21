@@ -27,7 +27,7 @@ import {
   Sun,
 } from "lucide-react";
 import { getNavByPath, NAV_ITEMS } from "@/config/navigation";
-import { EASE_CURVE } from "@/config/motion";
+import { APPLE_POPOVER_VARIANTS } from "@/config/motion";
 import { getInitials } from "@/lib/format";
 import { findErpScreenByPath } from "@/modules/shared/registry";
 import { useTheme } from "@/providers/ThemeProvider";
@@ -258,11 +258,11 @@ export default function TopBar({
           <AnimatePresence>
             {quickOpen && (
               <motion.div
-                initial={{ opacity: 0, y: 8, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 5, scale: 0.97 }}
-                transition={{ duration: 0.16, ease: EASE_CURVE }}
-                className="absolute right-0 mt-2.5 w-60 origin-top-right rounded-2xl glass-elevated overflow-hidden z-50"
+                variants={APPLE_POPOVER_VARIANTS}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="absolute right-0 mt-2.5 w-60 origin-top-right rounded-2xl glass-elevated overflow-hidden z-50 will-change-transform"
               >
                 <div className="top-sheen" />
                 <div className="px-3.5 py-2.5 border-b border-slate-200/70 dark:border-emerald-300/[0.10] text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-emerald-200/55">
@@ -331,11 +331,11 @@ export default function TopBar({
           <AnimatePresence>
             {notifOpen && (
               <motion.div
-                initial={{ opacity: 0, y: 8, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 5, scale: 0.97 }}
-                transition={{ duration: 0.17, ease: EASE_CURVE }}
-                className="absolute right-0 mt-2.5 w-[340px] origin-top-right rounded-2xl glass-elevated overflow-hidden z-50"
+                variants={APPLE_POPOVER_VARIANTS}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="absolute right-0 mt-2.5 w-[340px] origin-top-right rounded-2xl glass-elevated overflow-hidden z-50 will-change-transform"
               >
                 <div className="top-sheen" />
                 <div className="px-4 py-3 flex items-center justify-between border-b border-slate-200/75 dark:border-emerald-300/[0.10]">
@@ -489,11 +489,11 @@ export default function TopBar({
           <AnimatePresence>
             {profileOpen && (
               <motion.div
-                initial={{ opacity: 0, y: 8, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 5, scale: 0.97 }}
-                transition={{ duration: 0.17, ease: EASE_CURVE }}
-                className="absolute right-0 mt-2.5 w-[336px] origin-top-right rounded-2xl glass-elevated overflow-hidden z-50"
+                variants={APPLE_POPOVER_VARIANTS}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="absolute right-0 mt-2.5 w-[336px] origin-top-right rounded-2xl glass-elevated overflow-hidden z-50 will-change-transform"
               >
                 <div className="top-sheen" />
 

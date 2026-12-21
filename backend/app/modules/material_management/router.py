@@ -4,12 +4,12 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.auth import User
-from app.modules.material_management import service
+from app.modules.material_management import schemas, service
 
 router = APIRouter(prefix="/material-management", tags=["Material Management"])
 
 
-@router.get("/overview", response_model=service.MaterialManagementOverview)
+@router.get("/overview", response_model=schemas.MaterialManagementOverview)
 def read_material_management_overview(
     _current_user: User = Depends(get_current_user),
 ):
@@ -32,7 +32,7 @@ def read_material_management_menu(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/uoms", response_model=list[service.MMUomInfoOut])
+@router.get("/uoms", response_model=list[schemas.MMUomInfoOut])
 def list_mm_uoms(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -42,21 +42,21 @@ def list_mm_uoms(
 
 @router.post(
     "/uoms",
-    response_model=service.MMUomInfoOut,
+    response_model=schemas.MMUomInfoOut,
     status_code=status.HTTP_201_CREATED,
 )
 def create_mm_uom(
-    payload: service.MMUomInfoPayload,
+    payload: schemas.MMUomInfoPayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     return service.create_uom(db, payload, current_user)
 
 
-@router.put("/uoms/{uom_no}", response_model=service.MMUomInfoOut)
+@router.put("/uoms/{uom_no}", response_model=schemas.MMUomInfoOut)
 def update_mm_uom(
     uom_no: int,
-    payload: service.MMUomInfoPayload,
+    payload: schemas.MMUomInfoPayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -77,7 +77,7 @@ def delete_mm_uom(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/groups", response_model=list[service.MMItemGroupOut])
+@router.get("/groups", response_model=list[schemas.MMItemGroupOut])
 def list_mm_groups(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -87,21 +87,21 @@ def list_mm_groups(
 
 @router.post(
     "/groups",
-    response_model=service.MMItemGroupOut,
+    response_model=schemas.MMItemGroupOut,
     status_code=status.HTTP_201_CREATED,
 )
 def create_mm_group(
-    payload: service.MMItemGroupPayload,
+    payload: schemas.MMItemGroupPayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     return service.create_group(db, payload, current_user)
 
 
-@router.put("/groups/{group_no}", response_model=service.MMItemGroupOut)
+@router.put("/groups/{group_no}", response_model=schemas.MMItemGroupOut)
 def update_mm_group(
     group_no: int,
-    payload: service.MMItemGroupPayload,
+    payload: schemas.MMItemGroupPayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -122,7 +122,7 @@ def delete_mm_group(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/item-types", response_model=list[service.MMItemTypeOut])
+@router.get("/item-types", response_model=list[schemas.MMItemTypeOut])
 def list_mm_item_types(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -132,21 +132,21 @@ def list_mm_item_types(
 
 @router.post(
     "/item-types",
-    response_model=service.MMItemTypeOut,
+    response_model=schemas.MMItemTypeOut,
     status_code=status.HTTP_201_CREATED,
 )
 def create_mm_item_type(
-    payload: service.MMItemTypePayload,
+    payload: schemas.MMItemTypePayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     return service.create_item_type(db, payload, current_user)
 
 
-@router.put("/item-types/{type_no}", response_model=service.MMItemTypeOut)
+@router.put("/item-types/{type_no}", response_model=schemas.MMItemTypeOut)
 def update_mm_item_type(
     type_no: int,
-    payload: service.MMItemTypePayload,
+    payload: schemas.MMItemTypePayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -167,7 +167,7 @@ def delete_mm_item_type(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/return-types", response_model=list[service.MMReturnTypeOut])
+@router.get("/return-types", response_model=list[schemas.MMReturnTypeOut])
 def list_mm_return_types(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -177,21 +177,21 @@ def list_mm_return_types(
 
 @router.post(
     "/return-types",
-    response_model=service.MMReturnTypeOut,
+    response_model=schemas.MMReturnTypeOut,
     status_code=status.HTTP_201_CREATED,
 )
 def create_mm_return_type(
-    payload: service.MMReturnTypePayload,
+    payload: schemas.MMReturnTypePayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     return service.create_return_type(db, payload, current_user)
 
 
-@router.put("/return-types/{rettype_no}", response_model=service.MMReturnTypeOut)
+@router.put("/return-types/{rettype_no}", response_model=schemas.MMReturnTypeOut)
 def update_mm_return_type(
     rettype_no: int,
-    payload: service.MMReturnTypePayload,
+    payload: schemas.MMReturnTypePayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -212,7 +212,7 @@ def delete_mm_return_type(
 # ---------------------------------------------------------------------------
 
 
-@router.get("/stores", response_model=list[service.HRDeptInfoOut])
+@router.get("/stores", response_model=list[schemas.HRDeptInfoOut])
 def list_mm_stores(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -222,21 +222,21 @@ def list_mm_stores(
 
 @router.post(
     "/stores",
-    response_model=service.HRDeptInfoOut,
+    response_model=schemas.HRDeptInfoOut,
     status_code=status.HTTP_201_CREATED,
 )
 def create_mm_store(
-    payload: service.HRDeptInfoPayload,
+    payload: schemas.HRDeptInfoPayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     return service.create_store(db, payload, current_user)
 
 
-@router.put("/stores/{dept_no}", response_model=service.HRDeptInfoOut)
+@router.put("/stores/{dept_no}", response_model=schemas.HRDeptInfoOut)
 def update_mm_store(
     dept_no: int,
-    payload: service.HRDeptInfoPayload,
+    payload: schemas.HRDeptInfoPayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -253,11 +253,67 @@ def delete_mm_store(
 
 
 # ---------------------------------------------------------------------------
+# HR_EMPWORKINGDEPT (Store Privilege) CRUD
+# ---------------------------------------------------------------------------
+
+
+@router.get("/employees", response_model=list[schemas.EmployeeOptionOut])
+def list_mm_employees(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return service.list_employee_options(db, current_user)
+
+
+@router.get("/store-privileges", response_model=list[schemas.HREmpWorkingDeptOut])
+def list_mm_store_privileges(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return service.list_store_privileges(db, current_user)
+
+
+@router.post(
+    "/store-privileges",
+    response_model=schemas.HREmpWorkingDeptOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_mm_store_privilege(
+    payload: schemas.HREmpWorkingDeptPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return service.create_store_privilege(db, payload, current_user)
+
+
+@router.put(
+    "/store-privileges/{workindept_no}",
+    response_model=schemas.HREmpWorkingDeptOut,
+)
+def update_mm_store_privilege(
+    workindept_no: int,
+    payload: schemas.HREmpWorkingDeptPayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return service.update_store_privilege(db, workindept_no, payload, current_user)
+
+
+@router.delete("/store-privileges/{workindept_no}")
+def delete_mm_store_privilege(
+    workindept_no: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return service.delete_store_privilege(db, workindept_no, current_user)
+
+
+# ---------------------------------------------------------------------------
 # MM_ITEMINFO CRUD
 # ---------------------------------------------------------------------------
 
 
-@router.get("/items", response_model=list[service.MMItemInfoOut])
+@router.get("/items", response_model=list[schemas.MMItemInfoOut])
 def list_mm_items(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -267,21 +323,21 @@ def list_mm_items(
 
 @router.post(
     "/items",
-    response_model=service.MMItemInfoOut,
+    response_model=schemas.MMItemInfoOut,
     status_code=status.HTTP_201_CREATED,
 )
 def create_mm_item(
-    payload: service.MMItemInfoPayload,
+    payload: schemas.MMItemInfoPayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     return service.create_item(db, payload, current_user)
 
 
-@router.put("/items/{item_no}", response_model=service.MMItemInfoOut)
+@router.put("/items/{item_no}", response_model=schemas.MMItemInfoOut)
 def update_mm_item(
     item_no: int,
-    payload: service.MMItemInfoPayload,
+    payload: schemas.MMItemInfoPayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

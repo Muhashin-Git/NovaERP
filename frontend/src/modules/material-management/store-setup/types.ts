@@ -2,8 +2,8 @@ import type React from "react";
 
 export type StoreSetupTabKey =
   | "store-setup"
-  | "employee-working-department"
-  | "employee-verifier-department";
+  | "store-privilege"
+  | "verify-privilege";
 export type StoreStatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
 export interface StoreRecord {
@@ -32,25 +32,28 @@ export interface StoreRecord {
   company_no?: number;
 }
 
-export interface EmployeeWorkingDeptRecord {
-  working_dept_no: number;
-  employee_code: string;
-  employee_name: string;
-  designation: string | null;
-  department: string | null;
-  dept_no: number | null;
-  ud_dept_no: string | null;
-  dept_name: string | null;
-  working_zone: string;
-  access_role: string;
-  shift_name: string | null;
-  effective_from: string | null;
-  remarks: string | null;
-  is_primary_dept: number;
-  can_receive: number;
-  can_issue: number;
+export interface EmployeeOption {
+  emp_no: number;
+  full_name: string;
+  email: string;
+  role: string;
+}
+
+export interface StorePrivilegeRecord {
+  workindept_no: number;
+  emp_no: number;
+  emp_name?: string | null;
+  emp_email?: string | null;
+  dept_no: number;
+  ud_dept_no?: string | null;
+  dept_name?: string | null;
+  dept_type?: string | null;
   is_active: number;
-  created_at: string;
+  created_by?: number | null;
+  created_at?: string | null;
+  updated_by?: number | null;
+  update_at?: string | null;
+  company_no?: number;
 }
 
 export interface EmployeeVerifierDeptRecord {
@@ -75,7 +78,7 @@ export interface EmployeeVerifierDeptRecord {
 
 export interface StoreSetupData {
   stores: StoreRecord[];
-  working_departments: EmployeeWorkingDeptRecord[];
+  store_privileges: StorePrivilegeRecord[];
   verifier_departments: EmployeeVerifierDeptRecord[];
 }
 
@@ -99,21 +102,10 @@ export interface StoreFormState {
   created_at: string;
 }
 
-export interface EmployeeWorkingDeptFormState {
-  working_dept_no: number | null;
-  employee_code: string;
-  employee_name: string;
-  designation: string;
-  department: string;
+export interface StorePrivilegeFormState {
+  workindept_no: number | null;
+  emp_no: string;
   dept_no: string;
-  working_zone: string;
-  access_role: string;
-  shift_name: string;
-  effective_from: string;
-  remarks: string;
-  is_primary_dept: number;
-  can_receive: number;
-  can_issue: number;
   is_active: number;
   created_at: string;
 }
@@ -138,14 +130,14 @@ export interface EmployeeVerifierDeptFormState {
 
 export interface StoreSetupForms {
   store: StoreFormState;
-  workingDept: EmployeeWorkingDeptFormState;
+  storePrivilege: StorePrivilegeFormState;
   verifierDept: EmployeeVerifierDeptFormState;
 }
 
 export type StoreEditingTarget =
   | { tab: "store-setup"; record: StoreRecord }
-  | { tab: "employee-working-department"; record: EmployeeWorkingDeptRecord }
-  | { tab: "employee-verifier-department"; record: EmployeeVerifierDeptRecord };
+  | { tab: "store-privilege"; record: StorePrivilegeRecord }
+  | { tab: "verify-privilege"; record: EmployeeVerifierDeptRecord };
 
 export interface StoreDeleteTarget {
   tab: StoreSetupTabKey;

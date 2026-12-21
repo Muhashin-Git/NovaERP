@@ -29,13 +29,14 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { formatCurrentDateTime } from "@/lib/format";
+import { EmptyTableRow, StatusBadge } from "@/modules/shared/setup";
 import { useToast } from "@/providers/ToastProvider";
 import {
   ITEM_GENERIC_OPTIONS,
   ITEM_MANUFACTURER_OPTIONS,
   ITEM_METHOD_OPTIONS,
   ITEM_PRODUCT_TYPE_OPTIONS,
-  formatCurrentDateTime,
   resolveLookupLabel,
 } from "../constants";
 import type {
@@ -47,7 +48,6 @@ import type {
   TabDefinition,
 } from "../types";
 import { ItemDetailDrawer } from "./ItemDetailDrawer";
-import { EmptyTableRow, StatusBadge } from "./SetupSharedUi";
 
 type GridDensity = "compact" | "comfortable" | "spacious";
 type GridViewMode = "table" | "cards";

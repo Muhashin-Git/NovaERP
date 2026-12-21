@@ -81,7 +81,7 @@ export const MATERIAL_MANAGEMENT_SETUP_ITEMS: ErpScreenItem[] = [
     "store-setup",
     "Store Setup",
     "MM-SET-04",
-    "3-tab setup for Store Setup (HR_DEPTINFO), Employee Working Department, and Employee Verifier Department.",
+    "3-tab setup for Store Setup (HR_DEPTINFO), Store Privilege (HR_EMPWORKINGDEPT), and Verify Privilege.",
     ["Store Code", "Store Name", "Store Type", "Department", "Manager", "Status"]
   ),
 ];

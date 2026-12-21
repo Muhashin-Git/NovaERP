@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import { apiRequest, getStoredToken, getStoredUser, logoutSession } from "@/lib/api";
 import { NAV_ITEMS } from "@/config/navigation";
-import { EASE_CURVE } from "@/config/motion";
+import { APPLE_PAGE_VARIANTS } from "@/config/motion";
 import { useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
 import Sidebar from "@/components/layout/Sidebar";
@@ -203,9 +203,9 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
         <main className="flex-1 w-full p-2 sm:p-3 flex flex-col">
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: EASE_CURVE }}
+            variants={APPLE_PAGE_VARIANTS}
+            initial="hidden"
+            animate="visible"
             className="flex-1 w-full flex flex-col"
           >
             {children}
@@ -213,32 +213,28 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      {searchOpen && (
-        <CommandPalette
-          open={searchOpen}
-          onClose={() => setSearchOpen(false)}
-          onNavigate={(href) => router.push(href)}
-          onToggleSidebar={toggleCollapsed}
-          onCopyEmail={handleCopyEmail}
-          onOpenShortcuts={() => setShortcutsOpen(true)}
-          onLogout={handleLogout}
-          themePreference={preference}
-          onSetTheme={(t) => {
-            setTheme(t);
-            toast({ title: `Theme switched to ${t}`, variant: "info" });
-          }}
-          density={density}
-          onSetDensity={(d) => {
-            setDensity(d);
-            toast({ title: `Interface density set to ${d}`, variant: "info" });
-          }}
-          userEmail={user?.email}
-        />
-      )}
+      <CommandPalette
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={(href) => router.push(href)}
+        onToggleSidebar={toggleCollapsed}
+        onCopyEmail={handleCopyEmail}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onLogout={handleLogout}
+        themePreference={preference}
+        onSetTheme={(t) => {
+          setTheme(t);
+          toast({ title: `Theme switched to ${t}`, variant: "info" });
+        }}
+        density={density}
+        onSetDensity={(d) => {
+          setDensity(d);
+          toast({ title: `Interface density set to ${d}`, variant: "info" });
+        }}
+        userEmail={user?.email}
+      />
 
-      {shortcutsOpen && (
-        <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
-      )}
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }

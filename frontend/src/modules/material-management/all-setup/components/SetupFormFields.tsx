@@ -4,12 +4,17 @@ import React, { useMemo } from "react";
 import { CalendarClock, KeyRound } from "lucide-react";
 import {
   INPUT_CLASS,
+  LABEL_CLASS,
+  READONLY_INPUT_CLASS,
+  SearchableSelect,
+  ToggleSwitch,
+  type SelectOption,
+} from "@/modules/shared/setup";
+import {
   ITEM_GENERIC_OPTIONS,
   ITEM_MANUFACTURER_OPTIONS,
   ITEM_METHOD_OPTIONS,
   ITEM_PRODUCT_TYPE_OPTIONS,
-  LABEL_CLASS,
-  READONLY_INPUT_CLASS,
 } from "../constants";
 import type {
   AllSetupTabKey,
@@ -24,11 +29,6 @@ import type {
   UomFormState,
   UomRecord,
 } from "../types";
-import {
-  SearchableSelect,
-  ToggleSwitch,
-  type SelectOption,
-} from "./SetupFormControls";
 
 function SectionTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (

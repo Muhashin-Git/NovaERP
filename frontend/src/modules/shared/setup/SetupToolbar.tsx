@@ -2,19 +2,19 @@
 
 import React from "react";
 import { Search } from "lucide-react";
-import type { StatusFilter } from "../types";
+import type { SetupStatusFilter } from "./DataPrimitives";
 
 interface SetupToolbarProps {
   tabLabel: string;
-  statusFilter: StatusFilter;
-  onStatusFilterChange: (status: StatusFilter) => void;
+  statusFilter: SetupStatusFilter;
+  onStatusFilterChange: (status: SetupStatusFilter) => void;
   searchQuery: string;
   onSearchQueryChange: (query: string) => void;
   filteredCount: number;
   totalCount: number;
 }
 
-const STATUS_OPTIONS: ReadonlyArray<{ value: StatusFilter; label: string }> = [
+const STATUS_OPTIONS: ReadonlyArray<{ value: SetupStatusFilter; label: string }> = [
   { value: "ALL", label: "All" },
   { value: "ACTIVE", label: "Active" },
   { value: "INACTIVE", label: "Inactive" },

@@ -1,6 +1,7 @@
 from app.models.auth import Company, User, UserTrustedDevice, AuthOtpCode
 from app.models.material_management import (
     HRDeptInfo,
+    HREmpWorkingDept,
     MMItemGroup,
     MMItemInfo,
     MMItemType,
@@ -19,4 +20,5 @@ __all__ = [
     "MMItemType",
     "MMReturnType",
     "HRDeptInfo",
+    "HREmpWorkingDept",
 ]

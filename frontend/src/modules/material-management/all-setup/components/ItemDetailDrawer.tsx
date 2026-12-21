@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   CalendarClock,
   CheckCircle2,
@@ -14,15 +15,20 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  APPLE_BACKDROP_VARIANTS,
+  APPLE_DRAWER_VARIANTS,
+} from "@/config/motion";
+import { ModalPortal } from "@/components/ui/ModalPortal";
+import { formatCurrentDateTime } from "@/lib/format";
+import { StatusBadge } from "@/modules/shared/setup";
+import {
   ITEM_GENERIC_OPTIONS,
   ITEM_MANUFACTURER_OPTIONS,
   ITEM_METHOD_OPTIONS,
   ITEM_PRODUCT_TYPE_OPTIONS,
-  formatCurrentDateTime,
   resolveLookupLabel,
 } from "../constants";
 import type { ItemInfoRecord } from "../types";
-import { StatusBadge } from "./SetupSharedUi";
 
 interface ItemDetailDrawerProps {
   item: ItemInfoRecord | null;
@@ -94,28 +100,41 @@ export function ItemDetailDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [item, onClose]);
 
-  if (!item) return null;
-
-  const methodLabel = resolveLookupLabel(ITEM_METHOD_OPTIONS, item.method_no);
-  const genericLabel = resolveLookupLabel(ITEM_GENERIC_OPTIONS, item.generic_no);
-  const productTypeLabel = resolveLookupLabel(ITEM_PRODUCT_TYPE_OPTIONS, item.product_type_no);
-  const manufacturerLabel = resolveLookupLabel(ITEM_MANUFACTURER_OPTIONS, item.manufacturer_no);
+  const methodLabel = item ? resolveLookupLabel(ITEM_METHOD_OPTIONS, item.method_no) : null;
+  const genericLabel = item ? resolveLookupLabel(ITEM_GENERIC_OPTIONS, item.generic_no) : null;
+  const productTypeLabel = item
+    ? resolveLookupLabel(ITEM_PRODUCT_TYPE_OPTIONS, item.product_type_no)
+    : null;
+  const manufacturerLabel = item
+    ? resolveLookupLabel(ITEM_MANUFACTURER_OPTIONS, item.manufacturer_no)
+    : null;
 
   const marginPercent =
-    item.price !== null && item.mrp !== null && item.price > 0
+    item && item.price !== null && item.mrp !== null && item.price > 0
       ? (((item.mrp - item.price) / item.price) * 100).toFixed(1)
       : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-xs"
-      onClick={onClose}
-    >
-      <aside
-        aria-label="Item Quick Inspector"
-        className="glass-elevated w-full max-w-lg h-full flex flex-col border-l border-slate-200/90 dark:border-emerald-300/[0.16] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <ModalPortal>
+      <AnimatePresence>
+        {item && (
+          <motion.div
+            variants={APPLE_BACKDROP_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="fixed inset-0 z-[70] flex justify-end bg-slate-950/45 dark:bg-[#010906]/70 backdrop-blur-md"
+            onClick={onClose}
+          >
+            <motion.aside
+              variants={APPLE_DRAWER_VARIANTS}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              aria-label="Item Quick Inspector"
+              className="glass-elevated w-full max-w-lg h-full flex flex-col border-l border-slate-200/90 dark:border-emerald-300/[0.16] shadow-2xl will-change-transform"
+              onClick={(e) => e.stopPropagation()}
+            >
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200/80 dark:border-emerald-300/[0.12] flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
@@ -327,7 +346,10 @@ export function ItemDetailDrawer({
             </button>
           </div>
         </div>
-      </aside>
-    </div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

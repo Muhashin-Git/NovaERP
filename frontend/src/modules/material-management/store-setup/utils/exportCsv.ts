@@ -1,5 +1,5 @@
 import { exportCsvFile } from "@/lib/format";
-import type { StoreRecord, StoreSetupData, StoreSetupTabKey } from "./types";
+import type { StoreRecord, StoreSetupData, StoreSetupTabKey } from "../types";
 
 export function exportStoresCsv(stores: StoreRecord[], suffix = "all"): void {
   const dateStamp = new Date().toISOString().slice(0, 10);
@@ -57,49 +57,41 @@ export function exportStoreSetupTabCsv(
     return;
   }
 
-  if (activeTab === "employee-working-department") {
+  if (activeTab === "store-privilege") {
     exportCsvFile(
-      `novaerp-mm-employee-working-department-${dateStamp}.csv`,
+      `novaerp-hr-empworkingdept-store-privilege-${dateStamp}.csv`,
       [
-        "Assignment No",
-        "Employee ID",
+        "Workin Dept No",
+        "Emp No",
         "Employee Name",
-        "Designation",
-        "Department",
-        "Assigned Store / Dept",
-        "Working Zone",
-        "Access Role",
-        "Shift",
-        "Effective From",
-        "Primary Dept",
-        "Can Receive",
-        "Can Issue",
+        "Employee Email",
+        "Dept No",
+        "UD Dept No",
+        "Store / Dept Name",
+        "Store Type",
         "Status",
         "Created At",
+        "Updated At",
       ],
-      filtered.working_departments.map((r) => [
-        r.working_dept_no,
-        r.employee_code,
-        r.employee_name,
-        r.designation || "",
-        r.department || "",
-        r.ud_dept_no ? `${r.ud_dept_no} - ${r.dept_name}` : r.dept_name || "",
-        r.working_zone,
-        r.access_role,
-        r.shift_name || "",
-        r.effective_from || "",
-        r.is_primary_dept === 1 ? "Yes" : "No",
-        r.can_receive === 1 ? "Yes" : "No",
-        r.can_issue === 1 ? "Yes" : "No",
+      filtered.store_privileges.map((r) => [
+        r.workindept_no,
+        r.emp_no,
+        r.emp_name || "",
+        r.emp_email || "",
+        r.dept_no,
+        r.ud_dept_no || "",
+        r.dept_name || "",
+        r.dept_type || "",
         r.is_active === 1 ? "Active" : "Inactive",
-        r.created_at,
+        r.created_at || "",
+        r.update_at || "",
       ])
     );
     return;
   }
 
   exportCsvFile(
-    `novaerp-mm-employee-verifier-department-${dateStamp}.csv`,
+    `novaerp-mm-verify-privilege-${dateStamp}.csv`,
     [
       "Verifier No",
       "Employee ID",

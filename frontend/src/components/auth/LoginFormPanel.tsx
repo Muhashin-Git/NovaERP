@@ -27,7 +27,7 @@ import { apiRequest, setAuthSession, warmUpBackend } from "@/lib/api";
 import { DeviceMetadata, getDeviceMetadata } from "@/lib/device";
 import { formatCountdown, isValidEmail } from "@/lib/format";
 import { COMMERCE_MODULES } from "@/config/commerce";
-import { EASE_CURVE } from "@/config/motion";
+import { APPLE_TAB_CONTENT_VARIANTS } from "@/config/motion";
 import { useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { DeviceIcon } from "@/components/ui/DeviceIcon";
@@ -396,10 +396,11 @@ export default function LoginFormPanel({
             {mode === "login" ? (
               <motion.div
                 key="login-form"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.22, ease: EASE_CURVE }}
+                variants={APPLE_TAB_CONTENT_VARIANTS}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="will-change-transform"
               >
                 <div className="flex lg:hidden flex-wrap items-center gap-1.5 mb-5">
                   {COMMERCE_MODULES.map((m) => (
@@ -616,10 +617,11 @@ export default function LoginFormPanel({
               /* Step 2: 3+3 Grouped Email OTP */
               <motion.div
                 key="otp-form"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.22, ease: EASE_CURVE }}
+                variants={APPLE_TAB_CONTENT_VARIANTS}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                className="will-change-transform"
               >
                 <div className="flex items-start justify-between gap-4 mb-6">
                   <div>

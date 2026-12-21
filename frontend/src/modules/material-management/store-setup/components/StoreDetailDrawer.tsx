@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   CalendarClock,
   CheckCircle2,
@@ -13,8 +14,13 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { StatusBadge } from "../../all-setup/components/SetupSharedUi";
-import { formatCurrentDateTime } from "../../all-setup/constants";
+import {
+  APPLE_BACKDROP_VARIANTS,
+  APPLE_DRAWER_VARIANTS,
+} from "@/config/motion";
+import { ModalPortal } from "@/components/ui/ModalPortal";
+import { formatCurrentDateTime } from "@/lib/format";
+import { StatusBadge } from "@/modules/shared/setup";
 import type { StoreRecord } from "../types";
 
 interface StoreDetailDrawerProps {
@@ -87,18 +93,27 @@ export function StoreDetailDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [store, onClose]);
 
-  if (!store) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-xs"
-      onClick={onClose}
-    >
-      <aside
-        aria-label="Store Quick Inspector"
-        className="glass-elevated w-full max-w-lg h-full flex flex-col border-l border-slate-200/90 dark:border-emerald-300/[0.16] shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <ModalPortal>
+      <AnimatePresence>
+        {store && (
+          <motion.div
+            variants={APPLE_BACKDROP_VARIANTS}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="fixed inset-0 z-[70] flex justify-end bg-slate-950/45 dark:bg-[#010906]/70 backdrop-blur-md"
+            onClick={onClose}
+          >
+            <motion.aside
+              variants={APPLE_DRAWER_VARIANTS}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              aria-label="Store Quick Inspector"
+              className="glass-elevated w-full max-w-lg h-full flex flex-col border-l border-slate-200/90 dark:border-emerald-300/[0.16] shadow-2xl will-change-transform"
+              onClick={(e) => e.stopPropagation()}
+            >
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200/80 dark:border-emerald-300/[0.12] flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
@@ -235,7 +250,10 @@ export function StoreDetailDrawer({
             </button>
           </div>
         </div>
-      </aside>
-    </div>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

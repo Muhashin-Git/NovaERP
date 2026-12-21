@@ -2,7 +2,15 @@
 
 import React from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import type { TabDefinition } from "../types";
+
+export type SetupStatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
+
+export interface EmptyTabMeta {
+  label: string;
+  singular: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
 
 export function StatusBadge({ active }: { active: number }) {
   return active === 1 ? (
@@ -74,7 +82,7 @@ export function EmptyTableRow({
   onCreate,
 }: {
   colSpan: number;
-  tab: TabDefinition;
+  tab: EmptyTabMeta;
   hasQuery: boolean;
   onCreate: () => void;
 }) {

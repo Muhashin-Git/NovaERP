@@ -1,30 +1,39 @@
-from datetime import date, datetime
-from decimal import Decimal
-from typing import Literal, Optional
+from datetime import datetime
+from typing import Optional
 
 from fastapi import HTTPException, status
-from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+
+from app.modules.material_management.schemas import (
+    MaterialManagementOverview,
+    MMUomInfoPayload,
+    MMUomInfoOut,
+    MMItemGroupPayload,
+    MMItemGroupOut,
+    MMItemTypePayload,
+    MMItemTypeOut,
+    MMReturnTypePayload,
+    MMReturnTypeOut,
+    HRDeptInfoPayload,
+    HRDeptInfoOut,
+    EmployeeOptionOut,
+    HREmpWorkingDeptPayload,
+    HREmpWorkingDeptOut,
+    MMItemInfoPayload,
+    MMItemInfoOut,
+)
 
 from app.models.auth import User
 from app.models.material_management import (
     HRDeptInfo,
+    HREmpWorkingDept,
     MMItemGroup,
     MMItemInfo,
     MMItemType,
     MMReturnType,
     MMUomInfo,
 )
-
-
-class MaterialManagementOverview(BaseModel):
-    module: str
-    code: str
-    setup_count: int
-    transaction_count: int
-    report_count: int
-    status: str
 
 
 MATERIAL_MANAGEMENT_MENU = {
@@ -85,54 +94,6 @@ def get_overview() -> MaterialManagementOverview:
 # ---------------------------------------------------------------------------
 # MM_UOMINFO (Unit of Measure Setup)
 # ---------------------------------------------------------------------------
-
-
-class MMUomInfoPayload(BaseModel):
-    uom_code: str = Field(..., min_length=1, max_length=10)
-    uom_name: str = Field(..., min_length=1, max_length=100)
-    description: Optional[str] = Field(default=None, max_length=500)
-    is_fraction: Literal["Y", "N"] = "N"
-    is_active: int = Field(default=1, ge=0, le=1)
-
-    @field_validator("uom_code")
-    @classmethod
-    def normalize_uom_code(cls, value: str) -> str:
-        cleaned = value.strip().upper()
-        if not cleaned:
-            raise ValueError("UoM Code is required.")
-        return cleaned
-
-    @field_validator("uom_name")
-    @classmethod
-    def normalize_uom_name(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise ValueError("UoM Name is required.")
-        return cleaned
-
-    @field_validator("description")
-    @classmethod
-    def clean_uom_description(cls, value: Optional[str]) -> Optional[str]:
-        if value is None:
-            return None
-        cleaned = value.strip()
-        return cleaned if cleaned else None
-
-
-class MMUomInfoOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    uom_no: int
-    uom_code: str
-    uom_name: str
-    description: Optional[str] = None
-    is_fraction: Literal["Y", "N"] = "N"
-    is_active: int = 1
-    created_by: Optional[int] = None
-    created_at: Optional[datetime] = None
-    updated_by: Optional[int] = None
-    update_at: Optional[datetime] = None
-    company_no: int = 1
 
 
 def _serialize_uom(row: MMUomInfo) -> MMUomInfoOut:
@@ -282,42 +243,6 @@ def delete_uom(db: Session, uom_no: int, current_user: User) -> dict:
 # ---------------------------------------------------------------------------
 
 
-class MMItemGroupPayload(BaseModel):
-    group_name: str = Field(..., min_length=1, max_length=100)
-    description: Optional[str] = Field(default=None, max_length=500)
-    is_active: int = Field(default=1, ge=0, le=1)
-
-    @field_validator("group_name")
-    @classmethod
-    def normalize_group_name(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise ValueError("Group Name is required.")
-        return cleaned
-
-    @field_validator("description")
-    @classmethod
-    def clean_group_description(cls, value: Optional[str]) -> Optional[str]:
-        if value is None:
-            return None
-        cleaned = value.strip()
-        return cleaned if cleaned else None
-
-
-class MMItemGroupOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    group_no: int
-    group_name: str
-    description: Optional[str] = None
-    is_active: int = 1
-    created_by: Optional[int] = None
-    created_at: Optional[datetime] = None
-    updated_by: Optional[int] = None
-    update_at: Optional[datetime] = None
-    company_no: int = 1
-
-
 def _serialize_group(row: MMItemGroup) -> MMItemGroupOut:
     return MMItemGroupOut(
         group_no=row.group_no,
@@ -456,42 +381,6 @@ def delete_group(db: Session, group_no: int, current_user: User) -> dict:
 # ---------------------------------------------------------------------------
 # MM_ITEMTYPE (Item Type Setup)
 # ---------------------------------------------------------------------------
-
-
-class MMItemTypePayload(BaseModel):
-    type_name: str = Field(..., min_length=1, max_length=100)
-    description: Optional[str] = Field(default=None, max_length=1000)
-    is_active: int = Field(default=1, ge=0, le=1)
-
-    @field_validator("type_name")
-    @classmethod
-    def normalize_type_name(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise ValueError("Item Type Name is required.")
-        return cleaned
-
-    @field_validator("description")
-    @classmethod
-    def clean_type_description(cls, value: Optional[str]) -> Optional[str]:
-        if value is None:
-            return None
-        cleaned = value.strip()
-        return cleaned if cleaned else None
-
-
-class MMItemTypeOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    type_no: int
-    type_name: str
-    description: Optional[str] = None
-    is_active: int = 1
-    created_by: Optional[int] = None
-    created_at: Optional[datetime] = None
-    updated_by: Optional[int] = None
-    update_at: Optional[datetime] = None
-    company_no: int = 1
 
 
 def _serialize_item_type(row: MMItemType) -> MMItemTypeOut:
@@ -634,42 +523,6 @@ def delete_item_type(db: Session, type_no: int, current_user: User) -> dict:
 # ---------------------------------------------------------------------------
 
 
-class MMReturnTypePayload(BaseModel):
-    rettype_name: str = Field(..., min_length=1, max_length=20)
-    description: Optional[str] = Field(default=None, max_length=500)
-    is_active: int = Field(default=1, ge=0, le=1)
-
-    @field_validator("rettype_name")
-    @classmethod
-    def normalize_rettype_name(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise ValueError("Return Type Name is required.")
-        return cleaned
-
-    @field_validator("description")
-    @classmethod
-    def clean_rettype_description(cls, value: Optional[str]) -> Optional[str]:
-        if value is None:
-            return None
-        cleaned = value.strip()
-        return cleaned if cleaned else None
-
-
-class MMReturnTypeOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    rettype_no: int
-    rettype_name: str
-    description: Optional[str] = None
-    is_active: int = 1
-    created_by: Optional[int] = None
-    created_at: Optional[datetime] = None
-    updated_by: Optional[int] = None
-    update_at: Optional[datetime] = None
-    company_no: int = 1
-
-
 def _serialize_return_type(row: MMReturnType) -> MMReturnTypeOut:
     return MMReturnTypeOut(
         rettype_no=row.rettype_no,
@@ -798,75 +651,6 @@ def delete_return_type(db: Session, rettype_no: int, current_user: User) -> dict
 # ---------------------------------------------------------------------------
 # HR_DEPTINFO (Store Setup)
 # ---------------------------------------------------------------------------
-
-
-class HRDeptInfoPayload(BaseModel):
-    ud_dept_no: Optional[str] = Field(default=None, max_length=24)
-    dept_name: str = Field(..., min_length=1, max_length=150)
-    parent_dept_no: Optional[int] = None
-    effective_date: Optional[date] = None
-    dept_type: Optional[str] = Field(default=None, max_length=20)
-    dept_location: Optional[str] = Field(default=None, max_length=200)
-    dept_manager: Optional[str] = Field(default=None, max_length=75)
-    dept_phone_no: Optional[str] = Field(default=None, max_length=20)
-    allow_issue: int = Field(default=1, ge=0, le=1)
-    allow_receive: int = Field(default=1, ge=0, le=1)
-    allow_pr: int = Field(default=1, ge=0, le=1)
-    allow_po: int = Field(default=1, ge=0, le=1)
-    allow_gr: int = Field(default=1, ge=0, le=1)
-    description: Optional[str] = Field(default=None, max_length=500)
-    is_active: int = Field(default=1, ge=0, le=1)
-
-    @field_validator("dept_name")
-    @classmethod
-    def normalize_dept_name(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise ValueError("Store / Department Name is required.")
-        return cleaned
-
-    @field_validator(
-        "ud_dept_no",
-        "dept_type",
-        "dept_location",
-        "dept_manager",
-        "dept_phone_no",
-        "description",
-    )
-    @classmethod
-    def clean_optional_dept_text(cls, value: Optional[str]) -> Optional[str]:
-        if value is None:
-            return None
-        cleaned = value.strip()
-        return cleaned if cleaned else None
-
-
-class HRDeptInfoOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    dept_no: int
-    ud_dept_no: Optional[str] = None
-    dept_name: str
-    parent_dept_no: Optional[int] = None
-    parent_ud_dept_no: Optional[str] = None
-    parent_dept_name: Optional[str] = None
-    effective_date: Optional[date] = None
-    dept_type: Optional[str] = None
-    dept_location: Optional[str] = None
-    dept_manager: Optional[str] = None
-    dept_phone_no: Optional[str] = None
-    allow_issue: int = 1
-    allow_receive: int = 1
-    allow_pr: int = 1
-    allow_po: int = 1
-    allow_gr: int = 1
-    description: Optional[str] = None
-    is_active: int = 1
-    created_by: Optional[int] = None
-    created_at: Optional[datetime] = None
-    updated_by: Optional[int] = None
-    update_at: Optional[datetime] = None
-    company_no: int = 1
 
 
 def _serialize_store(
@@ -1080,6 +864,21 @@ def delete_store(db: Session, dept_no: int, current_user: User) -> dict:
             detail="Store / Department record not found.",
         )
 
+    # Block deletion if HR_EMPWORKINGDEPT store privileges reference this store
+    in_use_privilege = (
+        db.query(HREmpWorkingDept.workindept_no)
+        .filter(
+            HREmpWorkingDept.company_no == current_user.company_no,
+            HREmpWorkingDept.dept_no == dept_no,
+        )
+        .first()
+    )
+    if in_use_privilege:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete this store because Store Privilege records in HR_EMPWORKINGDEPT reference it.",
+        )
+
     # Clear parent_dept_no on child rows referencing this dept
     (
         db.query(HRDeptInfo)
@@ -1096,84 +895,236 @@ def delete_store(db: Session, dept_no: int, current_user: User) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# MM_ITEMINFO (Item Master Setup)
+# HR_EMPWORKINGDEPT (Store Privilege)
 # ---------------------------------------------------------------------------
 
 
-class MMItemInfoPayload(BaseModel):
-    ud_item_no: str = Field(..., min_length=1, max_length=30)
-    item_name: Optional[str] = Field(default=None, max_length=200)
-    description: Optional[str] = Field(default=None, max_length=1000)
-    parent_item_no: Optional[int] = None
-    reorder_level: Optional[int] = Field(default=None, ge=0)
-    is_expireable: int = Field(default=1, ge=0, le=1)
-    is_batch_required: int = Field(default=1, ge=0, le=1)
-    identify_type: Literal["U", "G"] = "G"
-    uom_no: Optional[int] = None
-    method_no: Optional[int] = None
-    generic_no: Optional[int] = None
-    product_type_no: Optional[int] = None
-    is_replaceable: int = Field(default=1, ge=0, le=1)
-    group_no: Optional[int] = None
-    manufacturer_no: Optional[int] = None
-    is_item: int = Field(default=1, ge=0, le=1)
-    item_type_no: Optional[int] = None
-    price: Optional[Decimal] = Field(default=None, ge=0, max_digits=12, decimal_places=2)
-    mrp: Optional[Decimal] = Field(default=None, ge=0, max_digits=12, decimal_places=2)
-    is_active: int = Field(default=1, ge=0, le=1)
-
-    @field_validator("ud_item_no")
-    @classmethod
-    def normalize_ud_item_no(cls, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise ValueError("UD Item No is required.")
-        return cleaned
-
-    @field_validator("item_name", "description")
-    @classmethod
-    def clean_optional_text(cls, value: Optional[str]) -> Optional[str]:
-        if value is None:
-            return None
-        cleaned = value.strip()
-        return cleaned if cleaned else None
+def _build_dept_detail_lookup(
+    db: Session, company_no: int
+) -> dict[int, tuple[Optional[str], str, Optional[str]]]:
+    rows = (
+        db.query(
+            HRDeptInfo.dept_no,
+            HRDeptInfo.ud_dept_no,
+            HRDeptInfo.dept_name,
+            HRDeptInfo.dept_type,
+        )
+        .filter(HRDeptInfo.company_no == company_no)
+        .all()
+    )
+    return {r.dept_no: (r.ud_dept_no, r.dept_name, r.dept_type) for r in rows}
 
 
-class MMItemInfoOut(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+def _build_emp_lookup(
+    db: Session, company_no: int
+) -> dict[int, tuple[str, str]]:
+    rows = (
+        db.query(User.user_no, User.full_name, User.email)
+        .filter(User.company_no == company_no)
+        .all()
+    )
+    return {r.user_no: (r.full_name, r.email) for r in rows}
 
-    item_no: int
-    ud_item_no: str
-    item_name: Optional[str] = None
-    description: Optional[str] = None
-    parent_item_no: Optional[int] = None
-    parent_ud_item_no: Optional[str] = None
-    parent_item_name: Optional[str] = None
-    reorder_level: Optional[int] = None
-    is_expireable: int = 1
-    is_batch_required: int = 1
-    identify_type: str = "G"
-    uom_no: Optional[int] = None
-    uom_code: Optional[str] = None
-    uom_name: Optional[str] = None
-    method_no: Optional[int] = None
-    generic_no: Optional[int] = None
-    product_type_no: Optional[int] = None
-    is_replaceable: int = 1
-    group_no: Optional[int] = None
-    group_name: Optional[str] = None
-    manufacturer_no: Optional[int] = None
-    is_item: int = 1
-    item_type_no: Optional[int] = None
-    type_name: Optional[str] = None
-    price: Optional[float] = None
-    mrp: Optional[float] = None
-    is_active: int = 1
-    created_by: Optional[int] = None
-    created_at: Optional[datetime] = None
-    updated_by: Optional[int] = None
-    update_at: Optional[datetime] = None
-    company_no: int = 1
+
+def _serialize_store_privilege(
+    row: HREmpWorkingDept,
+    dept_lookup: dict[int, tuple[Optional[str], str, Optional[str]]],
+    emp_lookup: dict[int, tuple[str, str]],
+) -> HREmpWorkingDeptOut:
+    dept_info = dept_lookup.get(row.dept_no)
+    emp_info = emp_lookup.get(row.emp_no)
+    return HREmpWorkingDeptOut(
+        workindept_no=row.workindept_no,
+        emp_no=row.emp_no,
+        emp_name=emp_info[0] if emp_info else None,
+        emp_email=emp_info[1] if emp_info else None,
+        dept_no=row.dept_no,
+        ud_dept_no=dept_info[0] if dept_info else None,
+        dept_name=dept_info[1] if dept_info else None,
+        dept_type=dept_info[2] if dept_info else None,
+        is_active=row.is_active if row.is_active is not None else 1,
+        created_by=row.created_by,
+        created_at=row.created_at,
+        updated_by=row.updated_by,
+        update_at=row.update_at,
+        company_no=row.company_no,
+    )
+
+
+def list_employee_options(db: Session, current_user: User) -> list[EmployeeOptionOut]:
+    rows = (
+        db.query(User)
+        .filter(User.company_no == current_user.company_no, User.is_active == 1)
+        .order_by(User.user_no.asc())
+        .all()
+    )
+    return [
+        EmployeeOptionOut(
+            emp_no=r.user_no,
+            full_name=r.full_name,
+            email=r.email,
+            role=r.role,
+        )
+        for r in rows
+    ]
+
+
+def list_store_privileges(
+    db: Session, current_user: User
+) -> list[HREmpWorkingDeptOut]:
+    rows = (
+        db.query(HREmpWorkingDept)
+        .filter(HREmpWorkingDept.company_no == current_user.company_no)
+        .order_by(HREmpWorkingDept.workindept_no.desc())
+        .all()
+    )
+    dept_lookup = _build_dept_detail_lookup(db, current_user.company_no)
+    emp_lookup = _build_emp_lookup(db, current_user.company_no)
+    return [_serialize_store_privilege(r, dept_lookup, emp_lookup) for r in rows]
+
+
+def create_store_privilege(
+    db: Session,
+    payload: HREmpWorkingDeptPayload,
+    current_user: User,
+) -> HREmpWorkingDeptOut:
+    dept = (
+        db.query(HRDeptInfo)
+        .filter(
+            HRDeptInfo.dept_no == payload.dept_no,
+            HRDeptInfo.company_no == current_user.company_no,
+        )
+        .first()
+    )
+    if not dept:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Selected store / department does not exist.",
+        )
+
+    duplicate = (
+        db.query(HREmpWorkingDept)
+        .filter(
+            HREmpWorkingDept.company_no == current_user.company_no,
+            HREmpWorkingDept.emp_no == payload.emp_no,
+            HREmpWorkingDept.dept_no == payload.dept_no,
+        )
+        .first()
+    )
+    if duplicate:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f'Store Privilege already exists for Employee #{payload.emp_no} in "{dept.dept_name}".',
+        )
+
+    record = HREmpWorkingDept(
+        emp_no=payload.emp_no,
+        dept_no=payload.dept_no,
+        is_active=payload.is_active,
+        created_by=current_user.user_no,
+        created_at=datetime.now(),
+        updated_by=None,
+        update_at=None,
+        company_no=current_user.company_no,
+    )
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+
+    dept_lookup = _build_dept_detail_lookup(db, current_user.company_no)
+    emp_lookup = _build_emp_lookup(db, current_user.company_no)
+    return _serialize_store_privilege(record, dept_lookup, emp_lookup)
+
+
+def update_store_privilege(
+    db: Session,
+    workindept_no: int,
+    payload: HREmpWorkingDeptPayload,
+    current_user: User,
+) -> HREmpWorkingDeptOut:
+    record = (
+        db.query(HREmpWorkingDept)
+        .filter(
+            HREmpWorkingDept.workindept_no == workindept_no,
+            HREmpWorkingDept.company_no == current_user.company_no,
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store Privilege record not found.",
+        )
+
+    dept = (
+        db.query(HRDeptInfo)
+        .filter(
+            HRDeptInfo.dept_no == payload.dept_no,
+            HRDeptInfo.company_no == current_user.company_no,
+        )
+        .first()
+    )
+    if not dept:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Selected store / department does not exist.",
+        )
+
+    duplicate = (
+        db.query(HREmpWorkingDept)
+        .filter(
+            HREmpWorkingDept.company_no == current_user.company_no,
+            HREmpWorkingDept.emp_no == payload.emp_no,
+            HREmpWorkingDept.dept_no == payload.dept_no,
+            HREmpWorkingDept.workindept_no != workindept_no,
+        )
+        .first()
+    )
+    if duplicate:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f'Store Privilege already exists for Employee #{payload.emp_no} in "{dept.dept_name}".',
+        )
+
+    record.emp_no = payload.emp_no
+    record.dept_no = payload.dept_no
+    record.is_active = payload.is_active
+    record.updated_by = current_user.user_no
+    record.update_at = datetime.now()
+
+    db.commit()
+    db.refresh(record)
+
+    dept_lookup = _build_dept_detail_lookup(db, current_user.company_no)
+    emp_lookup = _build_emp_lookup(db, current_user.company_no)
+    return _serialize_store_privilege(record, dept_lookup, emp_lookup)
+
+
+def delete_store_privilege(
+    db: Session, workindept_no: int, current_user: User
+) -> dict:
+    record = (
+        db.query(HREmpWorkingDept)
+        .filter(
+            HREmpWorkingDept.workindept_no == workindept_no,
+            HREmpWorkingDept.company_no == current_user.company_no,
+        )
+        .first()
+    )
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Store Privilege record not found.",
+        )
+
+    db.delete(record)
+    db.commit()
+    return {"deleted": True, "workindept_no": workindept_no}
+
+
+# ---------------------------------------------------------------------------
+# MM_ITEMINFO (Item Master Setup)
+# ---------------------------------------------------------------------------
 
 
 def _serialize_item(

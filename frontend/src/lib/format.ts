@@ -35,6 +35,15 @@ export function formatRelativeTime(iso?: string | null): string {
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
+export function formatCurrentDateTime(dateInput?: string | Date | null): string {
+  const date = dateInput ? new Date(dateInput) : new Date();
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
 export function exportCsvFile(
   filename: string,
   headers: string[],

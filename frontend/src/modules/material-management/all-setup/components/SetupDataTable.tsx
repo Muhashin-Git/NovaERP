@@ -1,13 +1,19 @@
 "use client";
 
 import React from "react";
+import { formatCurrentDateTime } from "@/lib/format";
 import {
-  ITEM_METHOD_OPTIONS,
-  ITEM_PRODUCT_TYPE_OPTIONS,
+  BoolPill,
+  EmptyTableRow,
+  RowActions,
+  StatusBadge,
   TABLE_BODY_CLASS,
   TABLE_HEAD_CLASS,
   TABLE_ROW_CLASS,
-  formatCurrentDateTime,
+} from "@/modules/shared/setup";
+import {
+  ITEM_METHOD_OPTIONS,
+  ITEM_PRODUCT_TYPE_OPTIONS,
   resolveLookupLabel,
 } from "../constants";
 import type {
@@ -17,7 +23,6 @@ import type {
   EditingRecord,
   TabDefinition,
 } from "../types";
-import { BoolPill, EmptyTableRow, RowActions, StatusBadge } from "./SetupSharedUi";
 
 interface SetupDataTableProps {
   activeTab: AllSetupTabKey;

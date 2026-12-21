@@ -58,6 +58,14 @@ class HRDeptInfo(StandardERPModelMixin, Base):
     description = Column(String(500), nullable=True)
 
 
+class HREmpWorkingDept(StandardERPModelMixin, Base):
+    __tablename__ = "hr_empworkingdept"
+
+    workindept_no = Column(Integer, primary_key=True, autoincrement=True, index=True)
+    emp_no = Column(Integer, nullable=False, index=True)
+    dept_no = Column(Integer, nullable=False, index=True)
+
+
 class MMItemInfo(StandardERPModelMixin, Base):
     __tablename__ = "mm_iteminfo"
 
