@@ -17,6 +17,7 @@ import {
   Laptop,
   Lock,
   RefreshCw,
+  ScanBarcode,
   Search,
   Settings,
   ShieldCheck,
@@ -313,6 +314,14 @@ export default function DashboardPage() {
               />
               {refreshing ? "Syncing..." : "Sync Data"}
             </button>
+
+            <Link
+              href="/pos"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200/90 dark:border-emerald-400/35 bg-indigo-50/90 dark:bg-emerald-500/15 hover:bg-indigo-100/90 dark:hover:bg-emerald-500/25 px-3.5 py-2.5 text-xs font-semibold text-indigo-700 dark:text-emerald-200 shadow-xs transition-all"
+            >
+              <ScanBarcode className="h-3.5 w-3.5" />
+              Point Of Sales
+            </Link>
 
             <Link
               href="/activity"

@@ -159,3 +159,33 @@
 .sidebar-scroll:hover::-webkit-scrollbar-thumb {
   @apply bg-slate-300/90 dark:bg-emerald-400/30;
 }
+
+/* Hide scrollbars cleanly for horizontal POS category strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Clean thermal receipt print isolation for Point Of Sales */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .pos-receipt-print,
+  .pos-receipt-print * {
+    visibility: visible;
+  }
+  .pos-receipt-print {
+    position: fixed;
+    inset: 0;
+    margin: 0 auto;
+    max-width: 80mm;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
