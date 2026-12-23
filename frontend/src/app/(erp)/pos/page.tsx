@@ -1,5 +1,5 @@
-import PosWorkspace from "@/modules/pos/PosWorkspace";
+import { redirect } from "next/navigation";
 
 export default function PointOfSalesPage() {
-  return <PosWorkspace />;
+  redirect("/sales/forms/transaction/point-of-sales");
 }

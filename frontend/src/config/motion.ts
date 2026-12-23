@@ -18,9 +18,9 @@ export const SPRING_SNAPPY = {
 
 export const SPRING_NAV_PILL = {
   type: "spring" as const,
-  stiffness: 360,
-  damping: 32,
-  mass: 0.82,
+  stiffness: 420,
+  damping: 36,
+  mass: 0.75,
 };
 
 export const TREE_TRANSITION = {

@@ -1,0 +1,8 @@
+--============ Backend ========
+cd backend
+.\.venv\Scripts\python -m app.init_db
+.\.venv\Scripts\uvicorn app.main:app --reload --port 8000
+
+--=========== Frontend ========
+cd frontend
+npm run dev

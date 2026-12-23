@@ -5,7 +5,6 @@ import {
   CreditCard,
   LayoutDashboard,
   LucideIcon,
-  ScanBarcode,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -60,16 +59,6 @@ export const NAV_ITEMS: NavItem[] = [
     moduleKey: "procurement",
   },
   {
-    href: "/pos",
-    label: "Point Of Sales",
-    shortLabel: "POS",
-    desc: "Modern retail checkout terminal, split payments & cash drawer",
-    section: "Commerce OS",
-    icon: ScanBarcode,
-    shortcut: "G O",
-    chordKey: "o",
-  },
-  {
     href: "/sales",
     label: "Sales",
     shortLabel: "Sales",
@@ -78,6 +67,7 @@ export const NAV_ITEMS: NavItem[] = [
     icon: TrendingUp,
     shortcut: "G L",
     chordKey: "l",
+    moduleKey: "sales",
   },
   {
     href: "/payments",

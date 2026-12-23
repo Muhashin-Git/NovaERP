@@ -1,5 +1,6 @@
 import { MATERIAL_MANAGEMENT_MODULE } from "@/modules/material-management/menu";
 import { PROCUREMENT_MODULE } from "@/modules/procurement/menu";
+import { SALES_MODULE } from "@/modules/sales/menu";
 import type {
   ErpModuleDefinition,
   ErpModuleKey,
@@ -10,11 +11,13 @@ import type {
 export const ERP_MODULES: ErpModuleDefinition[] = [
   MATERIAL_MANAGEMENT_MODULE,
   PROCUREMENT_MODULE,
+  SALES_MODULE,
 ];
 
 export const ERP_MODULE_MAP: Record<ErpModuleKey, ErpModuleDefinition> = {
   "material-management": MATERIAL_MANAGEMENT_MODULE,
   procurement: PROCUREMENT_MODULE,
+  sales: SALES_MODULE,
 };
 
 export function getModuleScreens(moduleDef: ErpModuleDefinition): ErpScreenItem[] {

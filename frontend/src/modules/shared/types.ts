@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
-export type ErpModuleKey = "material-management" | "procurement";
+export type ErpModuleKey = "material-management" | "procurement" | "sales";
 
 export type ErpScreenCategory = "setup" | "transaction" | "reports";
 

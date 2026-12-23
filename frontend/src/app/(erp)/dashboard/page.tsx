@@ -316,7 +316,7 @@ export default function DashboardPage() {
             </button>
 
             <Link
-              href="/pos"
+              href="/sales/forms/transaction/point-of-sales"
               className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200/90 dark:border-emerald-400/35 bg-indigo-50/90 dark:bg-emerald-500/15 hover:bg-indigo-100/90 dark:hover:bg-emerald-500/25 px-3.5 py-2.5 text-xs font-semibold text-indigo-700 dark:text-emerald-200 shadow-xs transition-all"
             >
               <ScanBarcode className="h-3.5 w-3.5" />
@@ -342,8 +342,8 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Core ERP Modules Strip (Material Management & Procurement) */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      {/* Core ERP Modules Strip (Material Management, Procurement & Sales) */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         {ERP_MODULES.map((mod) => {
           const counts = getModuleCounts(mod);
           return (
@@ -368,7 +368,9 @@ export default function DashboardPage() {
                     </span>
                   </div>
                   <div className="text-[11.5px] text-slate-500 dark:text-emerald-200/60 truncate mt-0.5">
-                    {counts.setup} Setup · {counts.transaction} Transactions · {counts.reports} Reports
+                    {counts.setup} Setup · {counts.transaction}{" "}
+                    {counts.transaction === 1 ? "Transaction" : "Transactions"} · {counts.reports}{" "}
+                    {counts.reports === 1 ? "Report" : "Reports"}
                   </div>
                 </div>
               </div>
@@ -378,9 +380,9 @@ export default function DashboardPage() {
         })}
       </section>
 
-      {/* Commerce OS 3-Pillar Launch Strip (driven by config/commerce.ts) */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        {COMMERCE_MODULES.map((mod) => (
+      {/* Commerce OS Launch Strip (driven by config/commerce.ts) */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        {COMMERCE_MODULES.filter((mod) => mod.id !== "sales").map((mod) => (
           <Link
             key={mod.id}
             href={mod.href}

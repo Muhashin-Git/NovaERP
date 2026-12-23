@@ -95,7 +95,7 @@ export default function CommerceModuleView({ moduleKey }: { moduleKey: CommerceM
 
             {moduleKey === "sales" && (
               <Link
-                href="/pos"
+                href="/sales/forms/transaction/point-of-sales"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200/90 dark:border-emerald-400/35 bg-indigo-50/90 dark:bg-emerald-500/15 hover:bg-indigo-100/90 dark:hover:bg-emerald-500/25 px-3.5 py-2 text-xs font-semibold text-indigo-700 dark:text-emerald-200 transition"
               >
                 <ScanBarcode className="h-3.5 w-3.5" />
