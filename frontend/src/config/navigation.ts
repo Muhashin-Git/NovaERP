@@ -5,6 +5,7 @@ import {
   CreditCard,
   LayoutDashboard,
   LucideIcon,
+  MessageSquare,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -21,7 +22,7 @@ export interface NavItem {
   icon: LucideIcon;
   shortcut: string;
   chordKey: string;
-  badgeKey?: "devices" | "events";
+  badgeKey?: "devices" | "events" | "chat";
   moduleKey?: ErpModuleKey;
 }
 
@@ -88,6 +89,17 @@ export const NAV_ITEMS: NavItem[] = [
     icon: ShoppingBag,
     shortcut: "G E",
     chordKey: "e",
+  },
+  {
+    href: "/chat",
+    label: "Live Chat",
+    shortLabel: "Live Chat",
+    desc: "Team channels & real-time direct messaging",
+    section: "Commerce OS",
+    icon: MessageSquare,
+    shortcut: "G C",
+    chordKey: "c",
+    badgeKey: "chat",
   },
   {
     href: "/security",

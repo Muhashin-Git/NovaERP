@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
+  AlertTriangle,
   Bell,
   Building2,
   Check,
@@ -17,19 +18,23 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquare,
   Monitor,
   Moon,
   PanelLeftOpen,
   Plus,
+  Radio,
   Search,
+  Send,
   Settings,
   ShieldCheck,
   Sun,
 } from "lucide-react";
 import { getNavByPath, NAV_ITEMS } from "@/config/navigation";
 import { APPLE_POPOVER_VARIANTS } from "@/config/motion";
-import { getInitials } from "@/lib/format";
+import { formatRelativeTime, getInitials } from "@/lib/format";
 import { findErpScreenByPath } from "@/modules/shared/registry";
+import { useRealtime } from "@/providers/RealtimeProvider";
 import { useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
 import ThemeToggle from "@/components/ui/ThemeToggle";
@@ -71,6 +76,21 @@ export default function TopBar({
   const [profileOpen, setProfileOpen] = useState(false);
   const [unreadIds, setUnreadIds] = useState<string[]>(["session", "otp", "devices"]);
 
+  const {
+    status: wsStatus,
+    connected: wsConnected,
+    onlineUsers: wsOnlineUsers,
+    notifications: wsNotifs,
+    unreadNotifCount: wsUnreadCount,
+    sendingTest: wsSendingTest,
+    markNotifRead: markWsRead,
+    markAllNotifsRead: markAllWsRead,
+    sendTestAlert: sendWsTestAlert,
+    totalChatUnread,
+    dockOpen: chatDockOpen,
+    toggleDock: toggleChatDock,
+  } = useRealtime();
+
   const quickRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -102,8 +122,30 @@ export default function TopBar({
   const CurrentIcon = currentNav.icon;
   const initials = getInitials(user?.full_name);
 
-  const notifications = useMemo(
-    () => [
+  const notifications = useMemo(() => {
+    const liveMapped = wsNotifs.map((n) => ({
+      id: n.id,
+      title: n.title,
+      desc: n.message,
+      time: formatRelativeTime(n.created_at),
+      href: n.href || "/dashboard",
+      tone:
+        n.severity === "success"
+          ? ("emerald" as const)
+          : n.severity === "error" || n.severity === "warning"
+          ? ("amber" as const)
+          : ("sky" as const),
+      icon:
+        n.severity === "success"
+          ? CheckCircle2
+          : n.severity === "error" || n.severity === "warning"
+          ? AlertTriangle
+          : Radio,
+      isLive: true,
+      isUnread: user?.user_no ? !n.read_by.includes(user.user_no) : false,
+    }));
+
+    const systemAlerts = [
       {
         id: "session",
         title: "Zero-Trust session verified",
@@ -112,6 +154,8 @@ export default function TopBar({
         href: "/dashboard",
         tone: "emerald" as const,
         icon: CheckCircle2,
+        isLive: false,
+        isUnread: unreadIds.includes("session"),
       },
       {
         id: "devices",
@@ -121,6 +165,8 @@ export default function TopBar({
         href: "/security",
         tone: "indigo" as const,
         icon: ShieldCheck,
+        isLive: false,
+        isUnread: unreadIds.includes("devices"),
       },
       {
         id: "otp",
@@ -134,15 +180,18 @@ export default function TopBar({
         href: "/activity",
         tone: "sky" as const,
         icon: Activity,
+        isLive: false,
+        isUnread: unreadIds.includes("otp"),
       },
-    ],
-    [stats]
-  );
+    ];
+
+    return [...liveMapped, ...systemAlerts];
+  }, [stats, unreadIds, user?.user_no, wsNotifs]);
+
+  const totalUnreadCount = unreadIds.length + wsUnreadCount;
 
   const visibleNotifs =
-    notifTab === "unread"
-      ? notifications.filter((n) => unreadIds.includes(n.id))
-      : notifications;
+    notifTab === "unread" ? notifications.filter((n) => n.isUnread) : notifications;
 
   return (
     <header className="sticky top-0 z-20 h-[64px] bg-white/85 dark:bg-[#05110e]/85 backdrop-blur-2xl border-b border-slate-200/80 dark:border-emerald-300/[0.09] px-3 sm:px-4 flex items-center justify-between gap-3">
@@ -306,6 +355,35 @@ export default function TopBar({
 
         <ThemeToggle compact />
 
+        {/* Live Chat Quick Toggle */}
+        <button
+          type="button"
+          onClick={toggleChatDock}
+          title={
+            wsConnected
+              ? `Live Chat (${wsOnlineUsers} online · Alt+C)`
+              : "Live Chat (Alt+C)"
+          }
+          aria-label="Toggle Live Chat"
+          aria-expanded={chatDockOpen}
+          className={`relative h-9 w-9 rounded-xl border flex items-center justify-center shadow-xs transition-all ${
+            chatDockOpen || pathname.startsWith("/chat")
+              ? "bg-indigo-50 dark:bg-emerald-500/20 border-indigo-300/90 dark:border-emerald-400/45 text-indigo-600 dark:text-emerald-200"
+              : "border-slate-200/85 dark:border-emerald-300/[0.14] bg-white/90 dark:bg-emerald-300/[0.06] text-slate-600 dark:text-emerald-100 hover:border-indigo-300/80 dark:hover:border-emerald-400/40 hover:bg-white dark:hover:bg-emerald-300/[0.12]"
+          }`}
+        >
+          <MessageSquare className="h-4 w-4" />
+          {totalChatUnread > 0 ? (
+            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 rounded-full bg-indigo-600 dark:bg-emerald-500 px-1 text-[9.5px] font-bold text-white flex items-center justify-center tabular-nums ring-2 ring-white dark:ring-[#05110e]">
+              {totalChatUnread > 9 ? "9+" : totalChatUnread}
+            </span>
+          ) : (
+            wsConnected && (
+              <span className="absolute bottom-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
+            )
+          )}
+        </button>
+
         {/* Alerts Popover */}
         <div ref={notifRef} className="relative">
           <button
@@ -320,7 +398,7 @@ export default function TopBar({
             aria-expanded={notifOpen}
           >
             <Bell className="h-4 w-4" />
-            {unreadIds.length > 0 && (
+            {totalUnreadCount > 0 && (
               <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 dark:bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-600 dark:bg-emerald-400" />
@@ -343,17 +421,39 @@ export default function TopBar({
                     <span className="text-xs font-semibold text-slate-900 dark:text-emerald-50">
                       Workspace Alerts
                     </span>
-                    {unreadIds.length > 0 && (
+                    <span
+                      title={
+                        wsConnected
+                          ? `${wsOnlineUsers} online via WebSocket`
+                          : `WebSocket ${wsStatus}`
+                      }
+                      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9.5px] font-semibold ${
+                        wsConnected
+                          ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/70 dark:border-emerald-400/25 text-emerald-700 dark:text-emerald-300"
+                          : "bg-slate-100 dark:bg-emerald-300/[0.08] border-slate-200/70 dark:border-emerald-300/15 text-slate-500 dark:text-emerald-200/60"
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          wsConnected
+                            ? "bg-emerald-500 dark:bg-emerald-400"
+                            : "bg-amber-400"
+                        }`}
+                      />
+                      {wsConnected ? `WS Live (${wsOnlineUsers})` : "WS Offline"}
+                    </span>
+                    {totalUnreadCount > 0 && (
                       <span className="rounded-full bg-indigo-50 dark:bg-emerald-500/15 border border-indigo-200/70 dark:border-emerald-400/25 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600 dark:text-emerald-300 tabular-nums">
-                        {unreadIds.length} new
+                        {totalUnreadCount} new
                       </span>
                     )}
                   </div>
-                  {unreadIds.length > 0 && (
+                  {totalUnreadCount > 0 && (
                     <button
                       type="button"
                       onClick={() => {
                         setUnreadIds([]);
+                        markAllWsRead();
                         toast({ title: "All alerts marked as read", variant: "info" });
                       }}
                       className="text-[11px] font-semibold text-indigo-600 dark:text-emerald-300 hover:underline"
@@ -363,21 +463,32 @@ export default function TopBar({
                   )}
                 </div>
 
-                <div className="px-3 pt-2.5 pb-1 flex items-center gap-1">
-                  {(["all", "unread"] as const).map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      onClick={() => setNotifTab(tab)}
-                      className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold capitalize transition ${
-                        notifTab === tab
-                          ? "bg-indigo-50 dark:bg-emerald-500/15 text-indigo-700 dark:text-emerald-200"
-                          : "text-slate-500 dark:text-emerald-200/55 hover:text-slate-800 dark:hover:text-emerald-100"
-                      }`}
-                    >
-                      {tab}
-                    </button>
-                  ))}
+                <div className="px-3 pt-2.5 pb-1 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1">
+                    {(["all", "unread"] as const).map((tab) => (
+                      <button
+                        key={tab}
+                        type="button"
+                        onClick={() => setNotifTab(tab)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold capitalize transition ${
+                          notifTab === tab
+                            ? "bg-indigo-50 dark:bg-emerald-500/15 text-indigo-700 dark:text-emerald-200"
+                            : "text-slate-500 dark:text-emerald-200/55 hover:text-slate-800 dark:hover:text-emerald-100"
+                        }`}
+                      >
+                        {tab}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={wsSendingTest}
+                    onClick={() => void sendWsTestAlert()}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50/80 dark:bg-emerald-500/10 hover:bg-emerald-100/80 dark:hover:bg-emerald-500/20 disabled:opacity-50 transition"
+                  >
+                    <Send className="h-2.5 w-2.5" />
+                    {wsSendingTest ? "Sending..." : "Test WS"}
+                  </button>
                 </div>
 
                 <div className="p-2 space-y-1 max-h-72 overflow-y-auto">
@@ -387,10 +498,12 @@ export default function TopBar({
                     </div>
                   ) : (
                     visibleNotifs.map((n) => {
-                      const isUnread = unreadIds.includes(n.id);
+                      const isUnread = n.isUnread;
                       const toneClass =
                         n.tone === "emerald"
                           ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/70 dark:border-emerald-400/25 text-emerald-600 dark:text-emerald-300"
+                          : n.tone === "amber"
+                          ? "bg-amber-50 dark:bg-amber-500/15 border-amber-200/70 dark:border-amber-400/25 text-amber-600 dark:text-amber-300"
                           : n.tone === "sky"
                           ? "bg-sky-50 dark:bg-teal-500/15 border-sky-200/70 dark:border-teal-400/25 text-sky-600 dark:text-teal-300"
                           : "bg-indigo-50 dark:bg-emerald-500/15 border-indigo-200/70 dark:border-emerald-400/25 text-indigo-600 dark:text-emerald-300";
@@ -399,7 +512,11 @@ export default function TopBar({
                           key={n.id}
                           href={n.href}
                           onClick={() => {
-                            setUnreadIds((prev) => prev.filter((id) => id !== n.id));
+                            if (n.isLive) {
+                              markWsRead(n.id);
+                            } else {
+                              setUnreadIds((prev) => prev.filter((id) => id !== n.id));
+                            }
                             setNotifOpen(false);
                           }}
                           className="flex gap-3 rounded-xl p-2.5 hover:bg-slate-50 dark:hover:bg-emerald-300/[0.06] transition"

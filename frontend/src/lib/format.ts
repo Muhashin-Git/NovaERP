@@ -27,7 +27,8 @@ export function formatCountdown(seconds: number): string {
 export function formatRelativeTime(iso?: string | null): string {
   if (!iso) return "—";
   const date = new Date(iso);
-  const diffSec = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (Number.isNaN(date.getTime())) return "Just now";
+  const diffSec = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
   if (diffSec < 60) return "Just now";
   if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
   if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;

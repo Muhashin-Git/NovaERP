@@ -1,6 +1,6 @@
 # NovaERP
 
-Enterprise Resource Planning (ERP) platform built with **Next.js (App Router + Tailwind CSS + Framer Motion)**, **FastAPI**, and **PostgreSQL**, featuring **Device-Aware Email OTP Authentication** and modular ERP workspaces.
+Enterprise Resource Planning (ERP) platform built with **Next.js (App Router + Tailwind CSS + Framer Motion)**, **FastAPI**, and **PostgreSQL**, featuring **Device-Aware Email OTP Authentication**, **Real-Time WebSocket Live Chat & Notifications**, and modular ERP workspaces.
 
 ## Project Structure
 
@@ -8,10 +8,11 @@ Enterprise Resource Planning (ERP) platform built with **Next.js (App Router + T
 NovaERP/
 ├── backend/
 │   ├── app/
-│   │   ├── api/                 # Core auth & dashboard API routes + dependencies
-│   │   ├── core/                # Config, database, security, rate limiting, email
+│   │   ├── api/                 # Core auth, dashboard & WebSocket API routes + dependencies
+│   │   ├── core/                # Config, database, security, rate limiting, email, WS hub
 │   │   ├── models/              # SQLAlchemy ORM models (with audit mixin)
 │   │   ├── modules/             # Modular ERP domains (router / schemas / service)
+│   │   │   ├── live_chat/
 │   │   │   ├── material_management/
 │   │   │   └── procurement/
 │   │   ├── schemas/             # Core auth/company Pydantic schemas
@@ -22,17 +23,23 @@ NovaERP/
 ├── frontend/
 │   ├── src/
 │   │   ├── app/                 # Next.js App Router pages & layouts
-│   │   ├── components/          # Reusable UI, layout, auth, and commerce components
+│   │   ├── components/          # Shared UI, layout, auth, and commerce components
 │   │   ├── config/              # Motion presets, navigation, commerce config
-│   │   ├── lib/                 # API client, device fingerprint, formatters
-│   │   ├── modules/             # Feature modules (material-management, procurement, shared)
-│   │   ├── providers/           # Motion, Theme, and Toast providers
+│   │   ├── lib/                 # API client, WebSocket URL builder, device fingerprint, formatters
+│   │   ├── modules/             # Self-contained feature modules
+│   │   │   ├── live-chat/
+│   │   │   ├── material-management/
+│   │   │   ├── pos/
+│   │   │   ├── procurement/
+│   │   │   ├── sales/
+│   │   │   └── shared/
+│   │   ├── providers/           # Motion, Realtime WebSocket, Theme, and Toast providers
 │   │   └── types/               # Shared TypeScript interfaces
 │   ├── Dockerfile
 │   └── package.json
 ├── database/
 │   ├── schema.sql               # PostgreSQL reference schema
-│   └── migrations/              # SQL migration scripts
+│   └── migrations/              # Ordered SQL migration scripts
 ├── docker-compose.yml
 └── render.yaml
 ```

@@ -10,6 +10,7 @@ import { NAV_ITEMS } from "@/config/navigation";
 import { APPLE_PAGE_VARIANTS } from "@/config/motion";
 import { useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
+import { RealtimeProvider, useRealtime } from "@/providers/RealtimeProvider";
 import Sidebar from "@/components/layout/Sidebar";
 import TopBar from "@/components/layout/TopBar";
 import type { DashboardSummary, UserProfile, WorkspaceStats } from "@/types";
@@ -18,6 +19,9 @@ const CommandPalette = dynamic(() => import("@/components/layout/CommandPalette"
   ssr: false,
 });
 const ShortcutsModal = dynamic(() => import("@/components/layout/ShortcutsModal"), {
+  ssr: false,
+});
+const LiveChatDock = dynamic(() => import("@/modules/live-chat/LiveChatDock"), {
   ssr: false,
 });
 
@@ -172,6 +176,97 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
+    <RealtimeProvider user={user}>
+      <ErpShellInner
+        pathname={pathname}
+        collapsed={collapsed}
+        mobileOpen={mobileOpen}
+        searchOpen={searchOpen}
+        shortcutsOpen={shortcutsOpen}
+        copiedEmail={copiedEmail}
+        user={user}
+        stats={stats}
+        preference={preference}
+        density={density}
+        setMobileOpen={setMobileOpen}
+        setSearchOpen={setSearchOpen}
+        setShortcutsOpen={setShortcutsOpen}
+        toggleCollapsed={toggleCollapsed}
+        handleCopyEmail={handleCopyEmail}
+        handleLogout={handleLogout}
+        onNavigate={(href) => router.push(href)}
+        onSetTheme={(t) => {
+          setTheme(t);
+          toast({ title: `Theme switched to ${t}`, variant: "info" });
+        }}
+        onSetDensity={(d) => {
+          setDensity(d);
+          toast({ title: `Interface density set to ${d}`, variant: "info" });
+        }}
+      >
+        {children}
+      </ErpShellInner>
+    </RealtimeProvider>
+  );
+}
+
+function ErpShellInner({
+  children,
+  pathname,
+  collapsed,
+  mobileOpen,
+  searchOpen,
+  shortcutsOpen,
+  copiedEmail,
+  user,
+  stats,
+  preference,
+  density,
+  setMobileOpen,
+  setSearchOpen,
+  setShortcutsOpen,
+  toggleCollapsed,
+  handleCopyEmail,
+  handleLogout,
+  onNavigate,
+  onSetTheme,
+  onSetDensity,
+}: {
+  children: React.ReactNode;
+  pathname: string;
+  collapsed: boolean;
+  mobileOpen: boolean;
+  searchOpen: boolean;
+  shortcutsOpen: boolean;
+  copiedEmail: boolean;
+  user: UserProfile | null;
+  stats: WorkspaceStats;
+  preference: ReturnType<typeof useTheme>["preference"];
+  density: ReturnType<typeof useTheme>["density"];
+  setMobileOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setSearchOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  setShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  toggleCollapsed: () => void;
+  handleCopyEmail: () => void;
+  handleLogout: () => void;
+  onNavigate: (href: string) => void;
+  onSetTheme: (t: ReturnType<typeof useTheme>["preference"]) => void;
+  onSetDensity: (d: ReturnType<typeof useTheme>["density"]) => void;
+}) {
+  const { toggleDock } = useRealtime();
+
+  useEffect(() => {
+    const onAltChat = (e: KeyboardEvent) => {
+      if (e.altKey && e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        toggleDock();
+      }
+    };
+    window.addEventListener("keydown", onAltChat);
+    return () => window.removeEventListener("keydown", onAltChat);
+  }, [toggleDock]);
+
+  return (
     <div className="min-h-screen flex bg-[#f4f7fc] dark:bg-[#040d0a] workspace-ambient text-slate-900 dark:text-slate-100">
       <Sidebar
         pathname={pathname}
@@ -213,24 +308,20 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
+      <LiveChatDock />
+
       <CommandPalette
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
-        onNavigate={(href) => router.push(href)}
+        onNavigate={onNavigate}
         onToggleSidebar={toggleCollapsed}
         onCopyEmail={handleCopyEmail}
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onLogout={handleLogout}
         themePreference={preference}
-        onSetTheme={(t) => {
-          setTheme(t);
-          toast({ title: `Theme switched to ${t}`, variant: "info" });
-        }}
+        onSetTheme={onSetTheme}
         density={density}
-        onSetDensity={(d) => {
-          setDensity(d);
-          toast({ title: `Interface density set to ${d}`, variant: "info" });
-        }}
+        onSetDensity={onSetDensity}
         userEmail={user?.email}
       />
 

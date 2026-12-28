@@ -2,6 +2,9 @@ from urllib.parse import parse_qsl, quote_plus, urlencode, urlsplit, urlunsplit
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+DEFAULT_DEV_SECRET_KEY = "novaerp-super-secret-jwt-key-change-in-production-2026"
+
+
 class Settings(BaseSettings):
     APP_NAME: str = "NovaERP"
     APP_ENV: str = "development"
@@ -19,10 +22,15 @@ class Settings(BaseSettings):
     DB_PASSWORD: str = "Mu123456#"
     DB_SSLMODE: str = ""
 
-    SECRET_KEY: str = "novaerp-super-secret-jwt-key-change-in-production-2026"
+    SECRET_KEY: str = DEFAULT_DEV_SECRET_KEY
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    WS_TICKET_EXPIRE_SECONDS: int = 30
+    WS_MAX_CONNECTIONS_PER_USER: int = 8
+    WS_MAX_FRAME_BYTES: int = 16384
+    ATTACHMENT_URL_EXPIRE_SECONDS: int = 3600
 
     OTP_EXPIRE_MINUTES: int = 5
     OTP_MAX_ATTEMPTS: int = 5
@@ -96,5 +104,13 @@ class Settings(BaseSettings):
                 origins.append(cleaned)
         return origins
 
+    def validate_production_security(self) -> None:
+        if self.APP_ENV.lower() == "production":
+            if self.SECRET_KEY == DEFAULT_DEV_SECRET_KEY or len(self.SECRET_KEY) < 32:
+                raise RuntimeError(
+                    "Insecure SECRET_KEY in production. Set a strong random SECRET_KEY (>= 32 chars)."
+                )
+
 
 settings = Settings()
+settings.validate_production_security()

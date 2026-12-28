@@ -13,6 +13,7 @@ import { ModalPortal } from "@/components/ui/ModalPortal";
 const GLOBAL_SHORTCUTS = [
   { keys: ["Ctrl", "K"], label: "Open Command Palette" },
   { keys: ["Ctrl", "B"], label: "Collapse / Expand Sidebar" },
+  { keys: ["Alt", "C"], label: "Toggle Floating Live Chat Dock" },
   { keys: ["Alt", "T"], label: "Toggle Light / Dark Theme" },
   { keys: ["?"], label: "Show Keyboard Shortcuts" },
   { keys: ["Esc"], label: "Close Active Modal or Menu" },

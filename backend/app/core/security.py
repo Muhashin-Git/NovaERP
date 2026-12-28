@@ -1,10 +1,15 @@
 import hashlib
+import hmac
 import secrets
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
+from urllib.parse import urlencode
+
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+
 from app.core.config import settings
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -84,3 +89,33 @@ def decode_token(token: str) -> Optional[dict]:
         return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
     except JWTError:
         return None
+
+
+def _compute_attachment_sig(company_no: int, stored_name: str, exp: int) -> str:
+    msg = f"chat-att:{int(company_no)}:{stored_name}:{int(exp)}".encode("utf-8")
+    return hmac.new(settings.SECRET_KEY.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+def sign_chat_attachment_url(
+    company_no: int,
+    stored_name: str,
+    ttl_seconds: int | None = None,
+) -> str:
+    """Produces a short-lived HMAC-SHA256 signed URL so Bearer JWTs never leak into <img> or download URLs."""
+    ttl = ttl_seconds if ttl_seconds is not None else settings.ATTACHMENT_URL_EXPIRE_SECONDS
+    exp = int(time.time()) + max(60, int(ttl))
+    sig = _compute_attachment_sig(company_no, stored_name, exp)
+    qs = urlencode({"exp": exp, "sig": sig})
+    return f"{settings.API_V1_PREFIX}/chat/attachments/{int(company_no)}/{stored_name}?{qs}"
+
+
+def verify_chat_attachment_signature(
+    company_no: int,
+    stored_name: str,
+    exp: int | None,
+    sig: str | None,
+) -> bool:
+    if not exp or not sig or exp < int(time.time()):
+        return False
+    expected = _compute_attachment_sig(company_no, stored_name, exp)
+    return hmac.compare_digest(expected, sig)

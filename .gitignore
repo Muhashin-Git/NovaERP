@@ -12,6 +12,7 @@ out/
 build/
 dist/
 *.tsbuildinfo
+backend/uploads/
 
 # Environment & secrets
 .env

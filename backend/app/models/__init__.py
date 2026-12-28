@@ -1,4 +1,5 @@
 from app.models.auth import Company, User, UserTrustedDevice, AuthOtpCode
+from app.models.live_chat import ChatMessage, ChatRoom, ChatRoomMember
 from app.models.material_management import (
     HRDeptInfo,
     HREmpWorkingDept,
@@ -14,6 +15,9 @@ __all__ = [
     "User",
     "UserTrustedDevice",
     "AuthOtpCode",
+    "ChatRoom",
+    "ChatRoomMember",
+    "ChatMessage",
     "MMItemInfo",
     "MMUomInfo",
     "MMItemGroup",

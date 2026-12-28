@@ -41,6 +41,7 @@ import {
 } from "@/config/motion";
 import { ERP_MODULES, ERP_MODULE_MAP } from "@/modules/shared/registry";
 import type { ErpMenuGroup, ErpModuleDefinition } from "@/modules/shared/types";
+import { useRealtime } from "@/providers/RealtimeProvider";
 import type { UserProfile, WorkspaceStats } from "@/types";
 
 interface SidebarProps {
@@ -237,7 +238,7 @@ function CollapsedModuleFlyout({
 interface SidebarNavListProps {
   activePath: string;
   collapsed: boolean;
-  badges: { devices: number; events: number };
+  badges: { devices: number; events: number; chat: number };
   layoutId: string;
   searchQuery: string;
   expandedNodes: Record<string, boolean>;
@@ -419,6 +420,8 @@ const SidebarNavList = memo(function SidebarNavList({
                     ? badges.devices
                     : item.badgeKey === "events"
                     ? badges.events
+                    : item.badgeKey === "chat"
+                    ? badges.chat
                     : 0;
                 const isExpanded = item.moduleKey
                   ? isSearching || !!expandedNodes[item.moduleKey]
@@ -1021,9 +1024,11 @@ export default function Sidebar({
     return () => document.removeEventListener("mousedown", onDown);
   }, []);
 
+  const { totalChatUnread } = useRealtime();
+
   const badges = useMemo(
-    () => ({ devices: stats.devices, events: stats.events }),
-    [stats.devices, stats.events]
+    () => ({ devices: stats.devices, events: stats.events, chat: totalChatUnread }),
+    [stats.devices, stats.events, totalChatUnread]
   );
 
   return (

@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.email_service import send_otp_email
 from app.core.rate_limit import rate_limiter, token_revocation_store
+from app.core.ws_manager import ws_manager
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -389,6 +390,13 @@ def logout(
 ):
     if token_payload.get("jti") and token_payload.get("exp"):
         token_revocation_store.revoke(token_payload["jti"], float(token_payload["exp"]))
+        if token_payload.get("uid") and token_payload.get("company_no"):
+            ws_manager.disconnect_user_sockets_sync(
+                company_no=int(token_payload["company_no"]),
+                user_no=int(token_payload["uid"]),
+                jti=str(token_payload["jti"]),
+                reason="Signed out",
+            )
 
     if payload.refresh_token:
         ref = decode_token(payload.refresh_token)
@@ -473,5 +481,12 @@ def revoke_all_trusted_devices(
 
     if token_payload.get("jti") and token_payload.get("exp"):
         token_revocation_store.revoke(token_payload["jti"], float(token_payload["exp"]))
+
+    ws_manager.disconnect_user_sockets_sync(
+        company_no=current_user.company_no,
+        user_no=current_user.user_no,
+        jti=None,
+        reason="All trusted devices revoked",
+    )
 
     return {"message": f"Revoked {updated} trusted device(s) and ended current session."}
