@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Command,
   Copy,
+  Download,
   Keyboard,
   LayoutDashboard,
   LogOut,
@@ -29,6 +30,7 @@ import {
   Settings,
   ShieldCheck,
   Sun,
+  WifiOff,
 } from "lucide-react";
 import { getNavByPath } from "@/config/navigation";
 import { APPLE_POPOVER_VARIANTS } from "@/config/motion";
@@ -36,6 +38,7 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { formatRelativeTime } from "@/lib/format";
 import { findErpScreenByPath } from "@/modules/shared/registry";
 import { useAccess } from "@/providers/AccessProvider";
+import { usePwa } from "@/providers/PwaProvider";
 import { useRealtime } from "@/providers/RealtimeProvider";
 import { useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
@@ -72,6 +75,7 @@ export default function TopBar({
   const { preference, density, setTheme, setDensity } = useTheme();
   const { toast } = useToast();
   const { allowedNavItems, canAccessPath, primaryRoleLabel, getDynamicLabel } = useAccess();
+  const { isOnline, canInstall, promptInstall } = usePwa();
 
   const [quickOpen, setQuickOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -281,13 +285,45 @@ export default function TopBar({
           <Search className="h-4 w-4" />
         </button>
 
-        <div className="hidden 2xl:inline-flex items-center gap-2 h-9 rounded-xl border border-emerald-200/75 dark:border-emerald-400/20 bg-emerald-50/75 dark:bg-emerald-500/[0.09] px-3 text-[11px] font-semibold text-emerald-700 dark:text-emerald-200">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 dark:bg-emerald-400" />
-          </span>
-          Enterprise OS Live
-        </div>
+        {!isOnline ? (
+          <div
+            title="Network unavailable — cached screens & POS offline queue remain active"
+            className="inline-flex items-center gap-1.5 h-9 rounded-xl border border-amber-200/85 dark:border-amber-400/30 bg-amber-50/90 dark:bg-amber-500/[0.12] px-2.5 sm:px-3 text-[11px] font-semibold text-amber-700 dark:text-amber-200"
+          >
+            <WifiOff className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">Offline</span>
+          </div>
+        ) : (
+          <div className="hidden 2xl:inline-flex items-center gap-2 h-9 rounded-xl border border-emerald-200/75 dark:border-emerald-400/20 bg-emerald-50/75 dark:bg-emerald-500/[0.09] px-3 text-[11px] font-semibold text-emerald-700 dark:text-emerald-200">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 dark:bg-emerald-400" />
+            </span>
+            Enterprise OS Live
+          </div>
+        )}
+
+        {canInstall && (
+          <button
+            type="button"
+            onClick={async () => {
+              const outcome = await promptInstall();
+              if (outcome === "accepted") {
+                toast({
+                  title: "NovaERP app installed",
+                  description: "Launch anytime from your desktop or home screen.",
+                  variant: "success",
+                });
+              }
+            }}
+            title="Install NovaERP as a desktop or mobile app"
+            aria-label="Install NovaERP App"
+            className="inline-flex items-center gap-1.5 h-9 rounded-xl border border-indigo-200/85 dark:border-emerald-400/30 bg-indigo-50/85 dark:bg-emerald-500/15 hover:bg-indigo-100/85 dark:hover:bg-emerald-500/25 px-2.5 sm:px-3 text-[11.5px] font-semibold text-indigo-700 dark:text-emerald-200 shadow-xs transition-all active:scale-95"
+          >
+            <Download className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">Install App</span>
+          </button>
+        )}
 
         {/* Quick Jump Popover */}
         <div ref={quickRef} className="relative">

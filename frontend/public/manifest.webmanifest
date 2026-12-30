@@ -1,28 +1,76 @@
 {
+  "id": "/",
   "name": "NovaERP — AI & Omnichannel Commerce OS",
   "short_name": "NovaERP",
   "description": "Offline-First Enterprise Resource Planning, POS Terminal, AI Copilot & Omnichannel Hub",
-  "start_url": "/dashboard",
+  "start_url": "/dashboard?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "background_color": "#061612",
   "theme_color": "#006A4E",
   "orientation": "any",
   "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
   "shortcuts": [
+    {
+      "name": "Command Overview",
+      "short_name": "Dashboard",
+      "description": "Open NovaERP Command Overview",
+      "url": "/dashboard",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
     {
       "name": "Offline POS Terminal",
       "short_name": "POS",
-      "url": "/sales/forms/transaction/point-of-sales"
+      "description": "Launch Offline-First Point of Sales Terminal",
+      "url": "/sales/forms/transaction/point-of-sales",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "AI Copilot",
       "short_name": "Copilot",
-      "url": "/ai-copilot"
+      "description": "Open NovaERP AI Copilot",
+      "url": "/ai-copilot",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Vendor Portal",
       "short_name": "Vendors",
-      "url": "/vendor-portal"
+      "description": "Manage vendors and purchase orders",
+      "url": "/vendor-portal",
+      "icons": [{ "src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

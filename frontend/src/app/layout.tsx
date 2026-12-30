@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { MotionProvider } from "@/providers/MotionProvider";
+import { PwaProvider } from "@/providers/PwaProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { ToastProvider } from "@/providers/ToastProvider";
 import { PwaRegistrar } from "@/components/layout/PwaRegistrar";
@@ -18,11 +19,40 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4f7fc" },
+    { media: "(prefers-color-scheme: dark)", color: "#061612" },
+  ],
+};
+
 export const metadata: Metadata = {
+  applicationName: "NovaERP",
   title: "NovaERP | AI & Omnichannel Commerce OS",
   description:
     "Unified enterprise platform with AI Copilot, Invoice OCR 3-Way Match, Offline-First PWA POS, Omnichannel Connectors & Vendor Portal.",
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "NovaERP",
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export default function RootLayout({
@@ -42,8 +72,12 @@ export default function RootLayout({
       >
         <MotionProvider>
           <ThemeProvider>
-            <PwaRegistrar />
-            <ToastProvider>{children}</ToastProvider>
+            <PwaProvider>
+              <ToastProvider>
+                <PwaRegistrar />
+                {children}
+              </ToastProvider>
+            </PwaProvider>
           </ThemeProvider>
         </MotionProvider>
       </body>

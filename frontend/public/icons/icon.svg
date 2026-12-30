@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="novaBg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#006A4E" />
+      <stop offset="52%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+    <linearGradient id="novaSheen" x1="256" y1="16" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="novaStar" x1="160" y1="120" x2="360" y2="392" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#D1FAE5" />
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#novaBg)" />
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#novaSheen)" />
+  <rect x="20" y="20" width="472" height="472" rx="108" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="8" />
+  <!-- Primary Nova 4-point sparkle -->
+  <path
+    d="M244 108C250 184 268 202 344 208C268 214 250 232 244 308C238 232 220 214 144 208C220 202 238 184 244 108Z"
+    fill="url(#novaStar)"
+  />
+  <!-- Secondary accent spark -->
+  <path
+    d="M348 286C351 322 360 331 396 334C360 337 351 346 348 382C345 346 336 337 300 334C336 331 345 322 348 286Z"
+    fill="#A7F3D0"
+  />
+  <!-- Micro star dot -->
+  <circle cx="164" cy="346" r="14" fill="#6EE7B7" fill-opacity="0.92" />
+</svg>

@@ -73,6 +73,14 @@ export function clearAuthSession() {
   localStorage.removeItem(AUTH_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_STORAGE_KEY);
+  // Evict cached HTML pages in SW on sign-out to preserve multi-tenant boundaries
+  if ("serviceWorker" in navigator) {
+    try {
+      navigator.serviceWorker.controller?.postMessage({ type: "CLEAR_PAGE_CACHE" });
+    } catch {
+      // Non-fatal
+    }
+  }
 }
 
 export function getStoredUser<T = Record<string, unknown>>(): T | null {

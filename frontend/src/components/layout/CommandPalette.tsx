@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Copy,
   CornerDownLeft,
+  Download,
   FileBarChart2,
   FileSpreadsheet,
   FolderCog,
@@ -14,6 +15,7 @@ import {
   Monitor,
   Moon,
   PanelLeft,
+  RefreshCw,
   Search,
   Sparkles,
   Sun,
@@ -25,6 +27,7 @@ import {
 import { ModalPortal } from "@/components/ui/ModalPortal";
 import { ERP_MODULE_MAP } from "@/modules/shared/registry";
 import { useAccess } from "@/providers/AccessProvider";
+import { usePwa } from "@/providers/PwaProvider";
 import type { ThemePreference, UiDensity } from "@/providers/ThemeProvider";
 
 interface CommandAction {
@@ -70,6 +73,7 @@ export default function CommandPalette({
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const { allowedNavItems, allowedScreens } = useAccess();
+  const { canInstall, updateAvailable, promptInstall, applyUpdate } = usePwa();
 
   useEffect(() => {
     if (open) {
@@ -132,6 +136,36 @@ export default function CommandPalette({
           onOpenShortcuts();
         },
       },
+      ...(canInstall
+        ? [
+            {
+              id: "action-install-pwa",
+              group: "Quick Actions" as const,
+              label: "Install NovaERP App (PWA)",
+              desc: "Install for standalone window & offline-first POS access",
+              icon: Download,
+              onSelect: () => {
+                onClose();
+                void promptInstall();
+              },
+            },
+          ]
+        : []),
+      ...(updateAvailable
+        ? [
+            {
+              id: "action-update-pwa",
+              group: "Quick Actions" as const,
+              label: "Reload for NovaERP Update",
+              desc: "Activate the latest downloaded PWA release",
+              icon: RefreshCw,
+              onSelect: () => {
+                onClose();
+                applyUpdate();
+              },
+            },
+          ]
+        : []),
       {
         id: "action-logout",
         group: "Quick Actions",
@@ -221,6 +255,8 @@ export default function CommandPalette({
   }, [
     allowedNavItems,
     allowedScreens,
+    applyUpdate,
+    canInstall,
     density,
     onClose,
     onCopyEmail,
@@ -230,7 +266,9 @@ export default function CommandPalette({
     onSetDensity,
     onSetTheme,
     onToggleSidebar,
+    promptInstall,
     themePreference,
+    updateAvailable,
     userEmail,
   ]);
 

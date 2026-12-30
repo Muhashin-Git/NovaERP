@@ -25,9 +25,12 @@ import {
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
+  Smartphone,
   Sun,
   Trash2,
   User,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
 import { DeviceIcon } from "@/components/ui/DeviceIcon";
 import { ConfirmDialog } from "@/components/ui/ModalDialog";
@@ -37,6 +40,7 @@ import { getDeviceMetadata } from "@/lib/device";
 import { exportCsvFile } from "@/lib/format";
 import { uacApi } from "@/modules/user-access-control/api";
 import { useAccess } from "@/providers/AccessProvider";
+import { usePwa } from "@/providers/PwaProvider";
 import { ThemePreference, UiDensity, useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
 import type { DashboardSummary, SecurityEvent, TrustedDevice, UserProfile } from "@/types";
@@ -45,7 +49,18 @@ export default function SettingsPage() {
   const router = useRouter();
   const { preference, density, setTheme, setDensity } = useTheme();
   const { primaryRoleLabel, canAccessModule } = useAccess();
+  const {
+    isOnline,
+    isInstalled,
+    canInstall,
+    updateAvailable,
+    swActive,
+    promptInstall,
+    applyUpdate,
+    checkForUpdate,
+  } = usePwa();
   const { toast } = useToast();
+  const [checkingPwaUpdate, setCheckingPwaUpdate] = useState(false);
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [companyName, setCompanyName] = useState("NovaERP");
@@ -603,6 +618,103 @@ export default function SettingsPage() {
                 </button>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* Progressive Web App & Offline Mode */}
+      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="h-9 w-9 rounded-xl bg-indigo-50 dark:bg-emerald-500/15 border border-indigo-200/75 dark:border-emerald-400/25 flex items-center justify-center text-indigo-600 dark:text-emerald-300 shrink-0">
+              <Smartphone className="h-4 w-4" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-emerald-50">
+                  App &amp; Offline Mode (PWA)
+                </h2>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                    isInstalled
+                      ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/30 text-emerald-700 dark:text-emerald-300"
+                      : "bg-slate-100 dark:bg-emerald-300/[0.08] border-slate-200/80 dark:border-emerald-300/15 text-slate-600 dark:text-emerald-200/70"
+                  }`}
+                >
+                  {isInstalled ? "Installed App" : "Browser Mode"}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                    isOnline
+                      ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/30 text-emerald-700 dark:text-emerald-300"
+                      : "bg-amber-50 dark:bg-amber-500/15 border-amber-200/80 dark:border-amber-400/30 text-amber-700 dark:text-amber-300"
+                  }`}
+                >
+                  {isOnline ? <Wifi className="h-2.5 w-2.5" /> : <WifiOff className="h-2.5 w-2.5" />}
+                  {isOnline ? "Online" : "Offline"}
+                </span>
+              </div>
+              <p className="text-[11.5px] text-slate-500 dark:text-emerald-100/60 mt-1">
+                Install NovaERP on your desktop or mobile device for a dedicated full-screen
+                window, instant launch shortcuts, and offline-first POS caching.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {updateAvailable && (
+              <button
+                type="button"
+                onClick={applyUpdate}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-indigo-600 to-indigo-700 dark:from-emerald-500 dark:to-[#006A4E] px-3.5 py-2 text-xs font-semibold text-white shadow-luminous dark:shadow-luminous-emerald hover:brightness-105 transition"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Reload to Update
+              </button>
+            )}
+
+            {canInstall && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const outcome = await promptInstall();
+                  if (outcome === "accepted") {
+                    toast({
+                      title: "NovaERP installed",
+                      description: "Open NovaERP directly from your desktop or home screen.",
+                      variant: "success",
+                    });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-indigo-600 to-indigo-700 dark:from-emerald-500 dark:to-[#006A4E] px-3.5 py-2 text-xs font-semibold text-white shadow-luminous dark:shadow-luminous-emerald hover:brightness-105 transition"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Install App
+              </button>
+            )}
+
+            {swActive && (
+              <button
+                type="button"
+                disabled={checkingPwaUpdate}
+                onClick={async () => {
+                  setCheckingPwaUpdate(true);
+                  const found = await checkForUpdate();
+                  setCheckingPwaUpdate(false);
+                  toast({
+                    title: found ? "Update ready" : "You're up to date",
+                    description: found
+                      ? "Click Reload to Update to activate the latest version."
+                      : "NovaERP offline shell is running the latest release.",
+                    variant: found ? "success" : "info",
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/85 dark:border-emerald-300/[0.15] bg-white/90 dark:bg-emerald-300/[0.06] hover:bg-slate-50 dark:hover:bg-emerald-300/[0.12] px-3 py-2 text-xs font-semibold text-slate-700 dark:text-emerald-100 disabled:opacity-50 transition"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${checkingPwaUpdate ? "animate-spin" : ""}`} />
+                Check Updates
+              </button>
+            )}
           </div>
         </div>
       </section>

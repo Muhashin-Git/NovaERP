@@ -40,6 +40,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const applyResolved = useCallback((nextResolved: ResolvedTheme) => {
     setResolved(nextResolved);
     document.documentElement.classList.toggle("dark", nextResolved === "dark");
+
+    // Keep PWA title bar / mobile status bar theme-color synchronized with active theme
+    const color = nextResolved === "dark" ? "#061612" : "#f4f7fc";
+    let meta = document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"][data-nova-theme="dynamic"]'
+    );
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      meta.setAttribute("data-nova-theme", "dynamic");
+      document.head.appendChild(meta);
+    }
+    meta.content = color;
   }, []);
 
   useEffect(() => {

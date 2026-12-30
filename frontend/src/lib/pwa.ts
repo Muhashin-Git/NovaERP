@@ -45,8 +45,46 @@ export interface QueuedPosShiftPayload {
   events: unknown[];
 }
 
-export function registerNovaServiceWorker(): void {
+export interface ServiceWorkerRegistrationOptions {
+  onRegistered?: (registration: ServiceWorkerRegistration) => void;
+  onUpdateAvailable?: (registration: ServiceWorkerRegistration) => void;
+}
+
+export function isStandaloneDisplayMode(): boolean {
+  if (typeof window === "undefined") return false;
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: window-controls-overlay)").matches ||
+    nav.standalone === true
+  );
+}
+
+export function isIosSafari(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent;
+  const isIos =
+    /iPad|iPhone|iPod/i.test(ua) ||
+    (window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1);
+  const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+  return isIos && isSafari;
+}
+
+export function clearSwPageCache(): void {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+  try {
+    navigator.serviceWorker.controller?.postMessage({ type: "CLEAR_PAGE_CACHE" });
+  } catch {
+    // Non-fatal
+  }
+}
+
+export function registerNovaServiceWorker(
+  options: ServiceWorkerRegistrationOptions = {}
+): () => void {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
+    return () => {};
+  }
 
   // Never keep a PWA Service Worker active in Next.js dev mode (prevents stale RSC/chunk interception)
   if (process.env.NODE_ENV !== "production") {
@@ -66,14 +104,69 @@ export function registerNovaServiceWorker(): void {
         )
         .catch(() => {});
     }
-    return;
+    return () => {};
   }
 
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // Non-fatal in non-HTTPS environments
+  let disposed = false;
+  let lastUpdateCheck = Date.now();
+  let activeRegistration: ServiceWorkerRegistration | null = null;
+
+  const watchRegistration = (registration: ServiceWorkerRegistration) => {
+    if (disposed) return;
+    activeRegistration = registration;
+    options.onRegistered?.(registration);
+
+    if (registration.waiting && navigator.serviceWorker.controller) {
+      options.onUpdateAvailable?.(registration);
+    }
+
+    registration.addEventListener("updatefound", () => {
+      const installing = registration.installing;
+      if (!installing) return;
+      installing.addEventListener("statechange", () => {
+        if (
+          !disposed &&
+          installing.state === "installed" &&
+          navigator.serviceWorker.controller
+        ) {
+          options.onUpdateAvailable?.(registration);
+        }
+      });
     });
-  });
+  };
+
+  const register = () => {
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
+      .then(watchRegistration)
+      .catch(() => {
+        // Non-fatal in non-HTTPS environments
+      });
+  };
+
+  const onVisibilityChange = () => {
+    if (
+      document.visibilityState === "visible" &&
+      activeRegistration &&
+      Date.now() - lastUpdateCheck > 30 * 60 * 1000
+    ) {
+      lastUpdateCheck = Date.now();
+      activeRegistration.update().catch(() => {});
+    }
+  };
+
+  if (document.readyState === "complete") {
+    register();
+  } else {
+    window.addEventListener("load", register, { once: true });
+  }
+  document.addEventListener("visibilitychange", onVisibilityChange);
+
+  return () => {
+    disposed = true;
+    window.removeEventListener("load", register);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+  };
 }
 
 function openOfflineDb(): Promise<IDBDatabase | null> {
