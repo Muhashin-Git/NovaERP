@@ -14,7 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { formatRelativeTime } from "@/lib/format";
-import type { PosTerminalState } from "../hooks/usePosTerminal";
+import type { PosTerminalState } from "../usePosTerminal";
 import type { PosProduct, PosReceipt, PosVariant } from "../types";
 import { formatMoney } from "../utils";
 import { ProductArtwork } from "./ProductArtwork";

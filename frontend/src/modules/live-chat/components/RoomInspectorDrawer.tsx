@@ -110,6 +110,7 @@ export default function RoomInspectorDrawer({
               name={room.display_name}
               avatarUrl={room.dm_peer?.avatar_url}
               presence={room.dm_peer?.presence || "offline"}
+              isBot={room.dm_peer?.role === "bot"}
               size="lg"
             />
           ) : (
@@ -282,6 +283,7 @@ export default function RoomInspectorDrawer({
                       name={member.full_name}
                       avatarUrl={member.avatar_url}
                       presence={member.presence}
+                      isBot={member.role === "bot"}
                       size="sm"
                     />
                     <div className="min-w-0">

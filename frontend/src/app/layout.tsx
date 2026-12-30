@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { MotionProvider } from "@/providers/MotionProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { ToastProvider } from "@/providers/ToastProvider";
+import { PwaRegistrar } from "@/components/layout/PwaRegistrar";
 import "./globals.css";
 
 const inter = Inter({
@@ -18,9 +19,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NovaERP | Commerce OS — Sales, Payments & E-Commerce",
+  title: "NovaERP | AI & Omnichannel Commerce OS",
   description:
-    "Unified enterprise platform for Sales, Payments, and E-Commerce with Zero-Trust Device-Aware Email OTP Authentication.",
+    "Unified enterprise platform with AI Copilot, Invoice OCR 3-Way Match, Offline-First PWA POS, Omnichannel Connectors & Vendor Portal.",
+  manifest: "/manifest.webmanifest",
 };
 
 export default function RootLayout({
@@ -40,6 +42,7 @@ export default function RootLayout({
       >
         <MotionProvider>
           <ThemeProvider>
+            <PwaRegistrar />
             <ToastProvider>{children}</ToastProvider>
           </ThemeProvider>
         </MotionProvider>

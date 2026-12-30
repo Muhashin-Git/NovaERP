@@ -12,7 +12,7 @@ import { ItemInfoDataGrid } from "./components/ItemInfoDataGrid";
 import { SetupDataTable } from "./components/SetupDataTable";
 import { SetupFormModal } from "./components/SetupFormModal";
 import { SetupTabBar } from "./components/SetupTabBar";
-import { useAllSetupState } from "./hooks/useAllSetupState";
+import { useAllSetupState } from "./useAllSetupState";
 
 export default function AllSetupWorkspace() {
   const mod = ERP_MODULE_MAP["material-management"];

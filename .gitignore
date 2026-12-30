@@ -6,12 +6,21 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Build outputs
+# Test & linter caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+coverage/
+htmlcov/
+.coverage
+
+# Build outputs & runtime uploads
 .next/
 out/
 build/
 dist/
 *.tsbuildinfo
+*.log
 backend/uploads/
 
 # Environment & secrets

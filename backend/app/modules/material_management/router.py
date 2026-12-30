@@ -5,6 +5,7 @@ from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.auth import User
 from app.modules.material_management import schemas, service
+from app.modules.user_access_control.services.authorization import require_permission
 
 router = APIRouter(prefix="/material-management", tags=["Material Management"])
 
@@ -35,7 +36,7 @@ def read_material_management_menu(
 @router.get("/uoms", response_model=list[schemas.MMUomInfoOut])
 def list_mm_uoms(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "VIEW")),
 ):
     return service.list_uoms(db, current_user)
 
@@ -48,7 +49,7 @@ def list_mm_uoms(
 def create_mm_uom(
     payload: schemas.MMUomInfoPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "ADD")),
 ):
     return service.create_uom(db, payload, current_user)
 
@@ -58,7 +59,7 @@ def update_mm_uom(
     uom_no: int,
     payload: schemas.MMUomInfoPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "EDIT")),
 ):
     return service.update_uom(db, uom_no, payload, current_user)
 
@@ -67,7 +68,7 @@ def update_mm_uom(
 def delete_mm_uom(
     uom_no: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "DELETE")),
 ):
     return service.delete_uom(db, uom_no, current_user)
 
@@ -80,7 +81,7 @@ def delete_mm_uom(
 @router.get("/groups", response_model=list[schemas.MMItemGroupOut])
 def list_mm_groups(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "VIEW")),
 ):
     return service.list_groups(db, current_user)
 
@@ -93,7 +94,7 @@ def list_mm_groups(
 def create_mm_group(
     payload: schemas.MMItemGroupPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "ADD")),
 ):
     return service.create_group(db, payload, current_user)
 
@@ -103,7 +104,7 @@ def update_mm_group(
     group_no: int,
     payload: schemas.MMItemGroupPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "EDIT")),
 ):
     return service.update_group(db, group_no, payload, current_user)
 
@@ -112,7 +113,7 @@ def update_mm_group(
 def delete_mm_group(
     group_no: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "DELETE")),
 ):
     return service.delete_group(db, group_no, current_user)
 
@@ -125,7 +126,7 @@ def delete_mm_group(
 @router.get("/item-types", response_model=list[schemas.MMItemTypeOut])
 def list_mm_item_types(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "VIEW")),
 ):
     return service.list_item_types(db, current_user)
 
@@ -138,7 +139,7 @@ def list_mm_item_types(
 def create_mm_item_type(
     payload: schemas.MMItemTypePayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "ADD")),
 ):
     return service.create_item_type(db, payload, current_user)
 
@@ -148,7 +149,7 @@ def update_mm_item_type(
     type_no: int,
     payload: schemas.MMItemTypePayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "EDIT")),
 ):
     return service.update_item_type(db, type_no, payload, current_user)
 
@@ -157,7 +158,7 @@ def update_mm_item_type(
 def delete_mm_item_type(
     type_no: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "DELETE")),
 ):
     return service.delete_item_type(db, type_no, current_user)
 
@@ -170,7 +171,7 @@ def delete_mm_item_type(
 @router.get("/return-types", response_model=list[schemas.MMReturnTypeOut])
 def list_mm_return_types(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "VIEW")),
 ):
     return service.list_return_types(db, current_user)
 
@@ -183,7 +184,7 @@ def list_mm_return_types(
 def create_mm_return_type(
     payload: schemas.MMReturnTypePayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "ADD")),
 ):
     return service.create_return_type(db, payload, current_user)
 
@@ -193,7 +194,7 @@ def update_mm_return_type(
     rettype_no: int,
     payload: schemas.MMReturnTypePayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "EDIT")),
 ):
     return service.update_return_type(db, rettype_no, payload, current_user)
 
@@ -202,7 +203,7 @@ def update_mm_return_type(
 def delete_mm_return_type(
     rettype_no: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "DELETE")),
 ):
     return service.delete_return_type(db, rettype_no, current_user)
 
@@ -215,7 +216,7 @@ def delete_mm_return_type(
 @router.get("/stores", response_model=list[schemas.HRDeptInfoOut])
 def list_mm_stores(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.store-setup", "VIEW")),
 ):
     return service.list_stores(db, current_user)
 
@@ -228,7 +229,7 @@ def list_mm_stores(
 def create_mm_store(
     payload: schemas.HRDeptInfoPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.store-setup", "ADD")),
 ):
     return service.create_store(db, payload, current_user)
 
@@ -238,7 +239,7 @@ def update_mm_store(
     dept_no: int,
     payload: schemas.HRDeptInfoPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.store-setup", "EDIT")),
 ):
     return service.update_store(db, dept_no, payload, current_user)
 
@@ -247,7 +248,7 @@ def update_mm_store(
 def delete_mm_store(
     dept_no: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.store-setup", "DELETE")),
 ):
     return service.delete_store(db, dept_no, current_user)
 
@@ -260,7 +261,7 @@ def delete_mm_store(
 @router.get("/employees", response_model=list[schemas.EmployeeOptionOut])
 def list_mm_employees(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.store-setup", "VIEW")),
 ):
     return service.list_employee_options(db, current_user)
 
@@ -268,7 +269,7 @@ def list_mm_employees(
 @router.get("/store-privileges", response_model=list[schemas.HREmpWorkingDeptOut])
 def list_mm_store_privileges(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.store-setup", "VIEW")),
 ):
     return service.list_store_privileges(db, current_user)
 
@@ -281,7 +282,7 @@ def list_mm_store_privileges(
 def create_mm_store_privilege(
     payload: schemas.HREmpWorkingDeptPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.store-setup", "ADD")),
 ):
     return service.create_store_privilege(db, payload, current_user)
 
@@ -294,7 +295,7 @@ def update_mm_store_privilege(
     workindept_no: int,
     payload: schemas.HREmpWorkingDeptPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.store-setup", "EDIT")),
 ):
     return service.update_store_privilege(db, workindept_no, payload, current_user)
 
@@ -303,7 +304,7 @@ def update_mm_store_privilege(
 def delete_mm_store_privilege(
     workindept_no: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.store-setup", "DELETE")),
 ):
     return service.delete_store_privilege(db, workindept_no, current_user)
 
@@ -316,7 +317,7 @@ def delete_mm_store_privilege(
 @router.get("/items", response_model=list[schemas.MMItemInfoOut])
 def list_mm_items(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "VIEW")),
 ):
     return service.list_items(db, current_user)
 
@@ -329,7 +330,7 @@ def list_mm_items(
 def create_mm_item(
     payload: schemas.MMItemInfoPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "ADD")),
 ):
     return service.create_item(db, payload, current_user)
 
@@ -339,7 +340,7 @@ def update_mm_item(
     item_no: int,
     payload: schemas.MMItemInfoPayload,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "EDIT")),
 ):
     return service.update_item(db, item_no, payload, current_user)
 
@@ -348,6 +349,6 @@ def update_mm_item(
 def delete_mm_item(
     item_no: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("mm.all-setup", "DELETE")),
 ):
     return service.delete_item(db, item_no, current_user)

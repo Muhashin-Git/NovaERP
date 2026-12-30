@@ -1,6 +1,6 @@
 from datetime import datetime
-from typing import Optional
-from pydantic import BaseModel, EmailStr, Field
+from typing import Literal, Optional
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class DeviceInfo(BaseModel):
@@ -11,14 +11,16 @@ class DeviceInfo(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    # Accepts either email address or unique username for enterprise sign-in
+    email: str = Field(..., min_length=2, max_length=180)
     password: str = Field(..., min_length=1, max_length=128)
     device: DeviceInfo
 
 
 class VerifyOtpRequest(BaseModel):
     session_token: str = Field(..., min_length=16, max_length=128)
-    otp_code: str = Field(..., pattern=r"^\d{6}$")
+    otp_code: str = Field(..., min_length=6, max_length=16)
+    method: Literal["EMAIL_OTP", "TOTP", "RECOVERY_CODE"] = "EMAIL_OTP"
     trust_device: bool = True
 
 
@@ -44,8 +46,7 @@ class UserProfile(BaseModel):
     company_no: int
     last_login_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AuthTokenResponse(BaseModel):
@@ -54,6 +55,8 @@ class AuthTokenResponse(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+    must_change_password: bool = False
+    password_expired: bool = False
     user: UserProfile
 
 
@@ -63,6 +66,8 @@ class OtpChallengeResponse(BaseModel):
     session_token: str
     masked_email: str
     expires_in_seconds: int
+    mfa_methods: list[str] = Field(default_factory=lambda: ["EMAIL_OTP"])
+    preferred_method: str = "EMAIL_OTP"
 
 
 class TrustedDeviceOut(BaseModel):
@@ -77,5 +82,4 @@ class TrustedDeviceOut(BaseModel):
     last_login_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

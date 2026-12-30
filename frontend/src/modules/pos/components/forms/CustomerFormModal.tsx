@@ -15,7 +15,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import type { PosTerminalState } from "../../hooks/usePosTerminal";
+import type { PosTerminalState } from "../../usePosTerminal";
 import type { PosCustomer } from "../../types";
 import { formatMoney } from "../../utils";
 import { ModalShell } from "./ModalShell";

@@ -433,7 +433,7 @@ async def send_test_ws_notification(current_user: User = Depends(get_current_use
         message=f"Instant broadcast triggered by {current_user.full_name} ({current_user.email}).",
         category="system",
         severity="success",
-        href="/activity",
+        href="/user-access-control/reports/audit-security",
         actor_email=current_user.email,
         metadata={"source": "ws_test"},
     )

@@ -1,9 +1,19 @@
+import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
-import { AllSetupWorkspace } from "@/modules/material-management/all-setup";
-import { StoreSetupWorkspace } from "@/modules/material-management/store-setup";
-import ModuleOverviewPage from "@/modules/shared/ModuleOverviewPage";
-import ModuleScreenWorkspace from "@/modules/shared/ModuleScreenWorkspace";
 import { resolveErpRouteSegments } from "@/modules/shared/registry";
+
+const AllSetupWorkspace = dynamic(
+  () => import("@/modules/material-management/all-setup/AllSetupWorkspace")
+);
+const StoreSetupWorkspace = dynamic(
+  () => import("@/modules/material-management/store-setup/StoreSetupWorkspace")
+);
+const ModuleOverviewPage = dynamic(
+  () => import("@/modules/shared/ModuleOverviewPage")
+);
+const ModuleScreenWorkspace = dynamic(
+  () => import("@/modules/shared/ModuleScreenWorkspace")
+);
 
 export default async function MaterialManagementRoutePage({
   params,

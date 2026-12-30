@@ -23,7 +23,7 @@ import { STORE_SETUP_TABS } from "./constants";
 import { StoreSetupDataGrid } from "./components/StoreSetupDataGrid";
 import { StoreSetupDataTable } from "./components/StoreSetupDataTable";
 import { StoreSetupFormModal } from "./components/StoreSetupFormModal";
-import { useStoreSetupState } from "./hooks/useStoreSetupState";
+import { useStoreSetupState } from "./useStoreSetupState";
 
 export default function StoreSetupWorkspace() {
   const mod = ERP_MODULE_MAP["material-management"];

@@ -255,7 +255,10 @@ export function RealtimeProvider({
       list.map((u) => [u.user_no, u.status])
     );
     setCompanyUsers((prev) =>
-      prev.map((u) => ({ ...u, presence: presenceById.get(u.user_no) ?? "offline" }))
+      prev.map((u) => ({
+        ...u,
+        presence: u.role === "bot" ? "online" : presenceById.get(u.user_no) ?? "offline",
+      }))
     );
     setRooms((prev) =>
       prev.map((room) => ({
@@ -263,12 +266,15 @@ export function RealtimeProvider({
         dm_peer: room.dm_peer
           ? {
               ...room.dm_peer,
-              presence: presenceById.get(room.dm_peer.user_no) ?? "offline",
+              presence:
+                room.dm_peer.role === "bot"
+                  ? "online"
+                  : presenceById.get(room.dm_peer.user_no) ?? "offline",
             }
           : room.dm_peer,
         members: room.members.map((m) => ({
           ...m,
-          presence: presenceById.get(m.user_no) ?? "offline",
+          presence: m.role === "bot" ? "online" : presenceById.get(m.user_no) ?? "offline",
         })),
       }))
     );

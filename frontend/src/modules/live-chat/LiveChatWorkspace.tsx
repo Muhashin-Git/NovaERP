@@ -42,6 +42,12 @@ function formatDayHeading(iso?: string): string {
 }
 
 const PRESENCE_CYCLE: Array<Exclude<PresenceStatus, "offline">> = ["online", "away", "busy"];
+const BOT_QUICK_PROMPTS = [
+  "Workspace summary",
+  "Catalog items",
+  "Stores & warehouses",
+  "Who is online?",
+];
 
 export default function LiveChatWorkspace() {
   const searchParams = useSearchParams();
@@ -342,6 +348,7 @@ export default function LiveChatWorkspace() {
                       name={room.display_name}
                       avatarUrl={room.dm_peer?.avatar_url}
                       presence={room.dm_peer?.presence || "offline"}
+                      isBot={room.dm_peer?.role === "bot"}
                       size="md"
                     />
                   ) : (
@@ -464,6 +471,7 @@ export default function LiveChatWorkspace() {
                     name={activeRoom.display_name}
                     avatarUrl={activeRoom.dm_peer?.avatar_url}
                     presence={activeRoom.dm_peer?.presence || "offline"}
+                    isBot={activeRoom.dm_peer?.role === "bot"}
                     size="md"
                   />
                 ) : (
@@ -482,9 +490,13 @@ export default function LiveChatWorkspace() {
                       ? activeRoom.display_name
                       : `#${activeRoom.display_name}`}
                   </h2>
-                  <p className="text-[11px] text-slate-500 dark:text-emerald-200/60 truncate capitalize">
+                  <p className="text-[11px] text-slate-500 dark:text-emerald-200/60 truncate">
                     {activeRoom.room_type === "direct"
-                      ? activeRoom.dm_peer?.presence || "offline"
+                      ? activeRoom.dm_peer?.role === "bot"
+                        ? "Smart ERP Assistant · Always online"
+                        : (activeRoom.dm_peer?.presence || "offline").replace(/^./, (c) =>
+                            c.toUpperCase()
+                          )
                       : `${activeRoom.member_count} ${
                           activeRoom.member_count === 1 ? "member" : "members"
                         }${activeRoomOnlineCount > 0 ? ` · ${activeRoomOnlineCount} online` : ""}`}
@@ -720,6 +732,22 @@ export default function LiveChatWorkspace() {
                 )}
               </AnimatePresence>
             </div>
+
+            {/* Quick-Ask Chips (Only in Nova Assistant Direct Chat) */}
+            {activeRoom.room_type === "direct" && activeRoom.dm_peer?.role === "bot" && (
+              <div className="px-4 pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-white/70 dark:bg-[#061612]/70 border-t border-slate-200/60 dark:border-emerald-300/[0.08]">
+                {BOT_QUICK_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => void sendMessage(activeRoom.room_no, { body: prompt })}
+                    className="shrink-0 rounded-full border border-indigo-200/80 dark:border-emerald-400/25 bg-indigo-50/75 dark:bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-indigo-700 dark:text-emerald-200 hover:bg-indigo-100/90 dark:hover:bg-emerald-500/20 transition"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {/* Clean Composer */}
             <ChatComposer

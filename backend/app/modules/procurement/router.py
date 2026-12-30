@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core.database import get_db
 from app.models.auth import User
 from app.modules.procurement import schemas, service
 
@@ -9,9 +11,10 @@ router = APIRouter(prefix="/procurement", tags=["Procurement"])
 
 @router.get("/overview", response_model=schemas.ProcurementOverview)
 def read_procurement_overview(
-    _current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    return service.get_overview()
+    return service.get_overview(db=db, company_no=current_user.company_no)
 
 
 @router.get("/menu")

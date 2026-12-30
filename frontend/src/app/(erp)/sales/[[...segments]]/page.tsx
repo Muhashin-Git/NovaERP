@@ -1,8 +1,14 @@
+import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
-import CommerceModuleView from "@/components/commerce/CommerceModuleView";
-import PosWorkspace from "@/modules/pos/PosWorkspace";
-import ModuleScreenWorkspace from "@/modules/shared/ModuleScreenWorkspace";
 import { resolveErpRouteSegments } from "@/modules/shared/registry";
+
+const CommerceModuleView = dynamic(
+  () => import("@/modules/shared/CommerceModuleView")
+);
+const PosWorkspace = dynamic(() => import("@/modules/pos/PosWorkspace"));
+const ModuleScreenWorkspace = dynamic(
+  () => import("@/modules/shared/ModuleScreenWorkspace")
+);
 
 export default async function SalesRoutePage({
   params,

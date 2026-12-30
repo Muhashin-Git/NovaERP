@@ -3,12 +3,12 @@
 import React, { useEffect, useState } from "react";
 import CommerceShowcase from "@/components/auth/CommerceShowcase";
 import LoginFormPanel from "@/components/auth/LoginFormPanel";
-import type { CommerceModuleKey } from "@/types";
+import type { ShowcasePillarKey } from "@/types";
 
-const MODULE_ORDER: CommerceModuleKey[] = ["sales", "payments", "ecommerce"];
+const PILLAR_ORDER: ShowcasePillarKey[] = ["commerce", "intelligence", "security"];
 
 export default function LoginPage() {
-  const [activeModuleId, setActiveModuleId] = useState<CommerceModuleKey>("sales");
+  const [activeModuleId, setActiveModuleId] = useState<ShowcasePillarKey>("commerce");
   const [autoCyclePaused, setAutoCyclePaused] = useState(false);
   const [timezone, setTimezone] = useState("UTC");
 
@@ -19,12 +19,12 @@ export default function LoginPage() {
   useEffect(() => {
     if (autoCyclePaused) return;
     const timer = setInterval(() => {
-      setActiveModuleId((prev) => MODULE_ORDER[(MODULE_ORDER.indexOf(prev) + 1) % MODULE_ORDER.length]);
+      setActiveModuleId((prev) => PILLAR_ORDER[(PILLAR_ORDER.indexOf(prev) + 1) % PILLAR_ORDER.length]);
     }, 5500);
     return () => clearInterval(timer);
   }, [autoCyclePaused]);
 
-  const handleSelectModule = (id: CommerceModuleKey) => {
+  const handleSelectModule = (id: ShowcasePillarKey) => {
     setAutoCyclePaused(true);
     setActiveModuleId(id);
   };

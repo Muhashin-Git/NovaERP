@@ -26,17 +26,17 @@ import {
 import { apiRequest, setAuthSession, warmUpBackend } from "@/lib/api";
 import { DeviceMetadata, getDeviceMetadata } from "@/lib/device";
 import { formatCountdown, isValidEmail } from "@/lib/format";
-import { COMMERCE_MODULES } from "@/config/commerce";
+import { SHOWCASE_PILLARS } from "@/config/showcase";
 import { APPLE_TAB_CONTENT_VARIANTS } from "@/config/motion";
 import { useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { DeviceIcon } from "@/components/ui/DeviceIcon";
 import ThemeToggle from "@/components/ui/ThemeToggle";
-import type { AuthResponse, CommerceModuleKey } from "@/types";
+import type { AuthResponse, ShowcasePillarKey } from "@/types";
 
 interface LoginFormPanelProps {
-  activeModuleId: CommerceModuleKey;
-  onSelectModule: (id: CommerceModuleKey) => void;
+  activeModuleId: ShowcasePillarKey;
+  onSelectModule: (id: ShowcasePillarKey) => void;
 }
 
 export default function LoginFormPanel({
@@ -59,6 +59,9 @@ export default function LoginFormPanel({
   const [password, setPassword] = useState("");
 
   const [otpDigits, setOtpDigits] = useState<string[]>(["", "", "", "", "", ""]);
+  const [mfaMethods, setMfaMethods] = useState<string[]>(["EMAIL_OTP"]);
+  const [mfaMethod, setMfaMethod] = useState<"EMAIL_OTP" | "TOTP" | "RECOVERY_CODE">("EMAIL_OTP");
+  const [recoveryCode, setRecoveryCode] = useState("");
   const [sessionToken, setSessionToken] = useState("");
   const [maskedEmail, setMaskedEmail] = useState("");
   const [trustDevice, setTrustDevice] = useState(true);
@@ -140,6 +143,15 @@ export default function LoginFormPanel({
       if (res.status === "AUTHENTICATED" && res.access_token && res.user) {
         setVerifyingSuccess(true);
         setAuthSession(res.access_token, res.user, res.refresh_token);
+        if (res.must_change_password || res.password_expired) {
+          toast({
+            title: res.password_expired ? "Password expired" : "Password change required",
+            description: "Please update your password in Workspace Settings.",
+            variant: "info",
+          });
+          router.push("/settings");
+          return;
+        }
         toast({
           title: "Trusted device recognized",
           description: "Welcome back to NovaERP Commerce OS.",
@@ -151,16 +163,24 @@ export default function LoginFormPanel({
 
       if (res.status === "OTP_REQUIRED" && res.session_token) {
         const exp = res.expires_in_seconds || 300;
+        const methods = res.mfa_methods && res.mfa_methods.length > 0 ? res.mfa_methods : ["EMAIL_OTP"];
+        const pref = (res.preferred_method || methods[0] || "EMAIL_OTP") as "EMAIL_OTP" | "TOTP" | "RECOVERY_CODE";
         setSessionToken(res.session_token);
         setMaskedEmail(res.masked_email || email.trim());
+        setMfaMethods(methods);
+        setMfaMethod(pref);
+        setRecoveryCode("");
         setTotalExpiry(exp);
         setCountdown(exp);
         setResendCooldown(30);
         setOtpDigits(["", "", "", "", "", ""]);
         setMode("otp");
         toast({
-          title: "Verification code sent",
-          description: `Check ${res.masked_email || email.trim()} for your 6-digit OTP.`,
+          title: pref === "TOTP" ? "Authenticator code required" : "Verification code sent",
+          description:
+            pref === "TOTP"
+              ? "Enter the 6-digit code from your authenticator app."
+              : `Check ${res.masked_email || email.trim()} for your 6-digit OTP.`,
           variant: "info",
         });
         setTimeout(() => otpInputRefs.current[0]?.focus(), 160);
@@ -178,14 +198,19 @@ export default function LoginFormPanel({
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    const code = otpDigits.join("");
-    if (code.length !== 6) {
+    const code = mfaMethod === "RECOVERY_CODE" ? recoveryCode.trim() : otpDigits.join("");
+    if (mfaMethod !== "RECOVERY_CODE" && code.length !== 6) {
       setError("Please enter all 6 digits of your verification code.");
       triggerShake();
       return;
     }
+    if (mfaMethod === "RECOVERY_CODE" && code.length < 6) {
+      setError("Please enter a valid recovery code.");
+      triggerShake();
+      return;
+    }
     if (countdown === 0) {
-      setError("Verification code expired. Request a new code below.");
+      setError("Verification session expired. Request a new code below.");
       triggerShake();
       return;
     }
@@ -197,12 +222,22 @@ export default function LoginFormPanel({
         body: JSON.stringify({
           session_token: sessionToken,
           otp_code: code,
+          method: mfaMethod,
           trust_device: trustDevice,
         }),
       });
       if (res.access_token && res.user) {
         setVerifyingSuccess(true);
         setAuthSession(res.access_token, res.user, res.refresh_token);
+        if (res.must_change_password || res.password_expired) {
+          toast({
+            title: "Password update required",
+            description: "Please set a new password to continue.",
+            variant: "info",
+          });
+          router.push("/settings");
+          return;
+        }
         toast({
           title: "Device verified",
           description: trustDevice
@@ -213,7 +248,7 @@ export default function LoginFormPanel({
         router.push("/dashboard");
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "OTP verification failed.");
+      setError(err instanceof Error ? err.message : "MFA verification failed.");
       triggerShake();
     } finally {
       setLoading(false);
@@ -403,7 +438,7 @@ export default function LoginFormPanel({
                 className="will-change-transform"
               >
                 <div className="flex lg:hidden flex-wrap items-center gap-1.5 mb-5">
-                  {COMMERCE_MODULES.map((m) => (
+                  {SHOWCASE_PILLARS.map((m) => (
                     <span
                       key={m.id}
                       className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-emerald-300/[0.07] border border-slate-200/75 dark:border-emerald-300/[0.10] px-2.5 py-0.5 text-[10.5px] font-semibold text-slate-600 dark:text-emerald-200/80"
@@ -455,7 +490,7 @@ export default function LoginFormPanel({
                         htmlFor="login-email"
                         className="text-[13px] font-medium text-slate-700 dark:text-emerald-50/90"
                       >
-                        Work email
+                        Work email or username
                       </label>
                       {emailValid && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-300">
@@ -468,16 +503,16 @@ export default function LoginFormPanel({
                       <Mail className="h-4 w-4 text-slate-400 dark:text-emerald-200/50 group-focus-within:text-indigo-600 dark:group-focus-within:text-emerald-300 absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors" />
                       <input
                         id="login-email"
-                        type="email"
+                        type="text"
                         required
                         autoFocus
-                        autoComplete="email"
+                        autoComplete="username"
                         value={email}
                         onChange={(e) => {
                           setEmail(e.target.value);
                           if (error) setError(null);
                         }}
-                        placeholder="name@company.com"
+                        placeholder="name@company.com or username"
                         className="w-full h-12 rounded-[13px] border border-slate-200/95 dark:border-emerald-300/[0.16] bg-slate-50/50 dark:bg-[#081b16] pl-10 pr-9 text-[14px] text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-emerald-200/35 hover:border-slate-300 dark:hover:border-emerald-300/30 focus:bg-white dark:focus:bg-[#0a221b] focus:border-indigo-500 dark:focus:border-emerald-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/15 dark:focus:ring-emerald-400/15 transition"
                       />
                       {email && (
@@ -595,7 +630,7 @@ export default function LoginFormPanel({
                     One sign-in unlocks your full commerce stack
                   </div>
                   <div className="grid grid-cols-3 gap-2">
-                    {COMMERCE_MODULES.map((m) => (
+                    {SHOWCASE_PILLARS.map((m) => (
                       <button
                         key={m.id}
                         type="button"
@@ -695,20 +730,56 @@ export default function LoginFormPanel({
                 )}
 
                 <form onSubmit={handleVerifyOtp} className="space-y-5">
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[12.5px] font-medium text-slate-600 dark:text-emerald-100/75">
-                        6-digit security code
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handlePasteFromClipboard}
-                        className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-indigo-600 dark:text-emerald-300 hover:bg-indigo-50 dark:hover:bg-emerald-500/15 transition"
-                      >
-                        <ClipboardPaste className="h-3 w-3" />
-                        Paste code
-                      </button>
+                  {mfaMethods.length > 1 && (
+                    <div className="flex items-center gap-1.5 rounded-xl bg-slate-100/90 dark:bg-emerald-300/[0.06] border border-slate-200/80 dark:border-emerald-300/[0.12] p-1">
+                      {mfaMethods.map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => {
+                            setMfaMethod(m as "EMAIL_OTP" | "TOTP" | "RECOVERY_CODE");
+                            setError(null);
+                          }}
+                          className={`flex-1 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                            mfaMethod === m
+                              ? "bg-white dark:bg-[#0d2a22] text-indigo-700 dark:text-emerald-100 shadow-xs"
+                              : "text-slate-500 dark:text-emerald-200/60 hover:text-slate-800"
+                          }`}
+                        >
+                          {m === "TOTP" ? "Authenticator App" : m === "RECOVERY_CODE" ? "Recovery Code" : "Email OTP"}
+                        </button>
+                      ))}
                     </div>
+                  )}
+
+                  {mfaMethod === "RECOVERY_CODE" ? (
+                    <div>
+                      <label className="block text-[12.5px] font-medium text-slate-600 dark:text-emerald-100/75 mb-2">
+                        Backup recovery code (e.g. ABCD-1234)
+                      </label>
+                      <input
+                        type="text"
+                        value={recoveryCode}
+                        onChange={(e) => setRecoveryCode(e.target.value.toUpperCase())}
+                        placeholder="XXXX-XXXX"
+                        className="w-full h-12 rounded-[13px] border border-slate-200/95 dark:border-emerald-300/[0.16] bg-slate-50/50 dark:bg-[#081b16] px-4 font-mono text-sm font-bold tracking-widest text-slate-950 dark:text-white focus:border-indigo-500 dark:focus:border-emerald-400 focus:outline-none"
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[12.5px] font-medium text-slate-600 dark:text-emerald-100/75">
+                          {mfaMethod === "TOTP" ? "6-digit authenticator code" : "6-digit security code"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handlePasteFromClipboard}
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-indigo-600 dark:text-emerald-300 hover:bg-indigo-50 dark:hover:bg-emerald-500/15 transition"
+                        >
+                          <ClipboardPaste className="h-3 w-3" />
+                          Paste code
+                        </button>
+                      </div>
 
                     <div className="flex items-center justify-between gap-1.5 sm:gap-2">
                       {otpDigits.map((digit, idx) => (
@@ -748,6 +819,7 @@ export default function LoginFormPanel({
                       </span>
                     </div>
                   </div>
+                  )}
 
                   <div className="flex items-center justify-between gap-3 rounded-[13px] bg-slate-50/90 dark:bg-emerald-300/[0.045] border border-slate-200/80 dark:border-emerald-300/[0.11] px-3.5 py-3">
                     <div className="min-w-0">

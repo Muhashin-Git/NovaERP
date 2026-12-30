@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { EASE_CURVE } from "@/config/motion";
 import { POS_PROMO_CODES } from "../catalog";
-import type { PosTerminalState } from "../hooks/usePosTerminal";
+import type { PosTerminalState } from "../usePosTerminal";
 import type { DiscountMode, OrderChannel } from "../types";
 import { formatMoney, getLineDiscount, getLineNet } from "../utils";
 

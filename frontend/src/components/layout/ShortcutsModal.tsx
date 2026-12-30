@@ -3,16 +3,17 @@
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Keyboard, X } from "lucide-react";
-import { NAV_ITEMS } from "@/config/navigation";
 import {
   APPLE_BACKDROP_VARIANTS,
   APPLE_MODAL_VARIANTS,
 } from "@/config/motion";
 import { ModalPortal } from "@/components/ui/ModalPortal";
+import { useAccess } from "@/providers/AccessProvider";
 
 const GLOBAL_SHORTCUTS = [
   { keys: ["Ctrl", "K"], label: "Open Command Palette" },
   { keys: ["Ctrl", "B"], label: "Collapse / Expand Sidebar" },
+  { keys: ["Ctrl", "/"], label: "Filter Left Navigation Menu & T-Codes" },
   { keys: ["Alt", "C"], label: "Toggle Floating Live Chat Dock" },
   { keys: ["Alt", "T"], label: "Toggle Light / Dark Theme" },
   { keys: ["?"], label: "Show Keyboard Shortcuts" },
@@ -26,6 +27,7 @@ export default function ShortcutsModal({
   open: boolean;
   onClose: () => void;
 }) {
+  const { allowedNavItems } = useAccess();
   return (
     <ModalPortal>
       <AnimatePresence>
@@ -109,7 +111,7 @@ export default function ShortcutsModal({
                   Fast Navigation (Go To)
                 </div>
                 <div className="space-y-1.5">
-                  {NAV_ITEMS.map((item) => (
+                  {allowedNavItems.map((item) => (
                     <div
                       key={item.href}
                       className="flex items-center justify-between gap-3 rounded-xl px-3 py-2 surface-subtle text-xs"

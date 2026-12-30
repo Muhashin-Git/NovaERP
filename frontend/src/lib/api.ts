@@ -5,9 +5,31 @@ const API_BASE = (
 const API_ORIGIN = API_BASE.replace(/\/api\/v1$/, "");
 const DEFAULT_REQUEST_TIMEOUT_MS = 30000;
 
-export const AUTH_TOKEN_KEY = "novaerp_access_token";
-export const REFRESH_TOKEN_KEY = "novaerp_refresh_token";
+export function getApiBaseUrl(): string {
+  return API_BASE;
+}
+
+const AUTH_TOKEN_KEY = "novaerp_access_token";
+const REFRESH_TOKEN_KEY = "novaerp_refresh_token";
 export const USER_STORAGE_KEY = "novaerp_user";
+export const USER_UPDATED_EVENT = "novaerp:user-updated";
+
+export function resolveMediaUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (/^(https?:|data:|blob:)/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("/")) return `${API_ORIGIN}${trimmed}`;
+  return `${API_ORIGIN}/${trimmed}`;
+}
+
+export function updateStoredUser(patch: Record<string, unknown>): void {
+  if (typeof window === "undefined") return;
+  const current = getStoredUser<Record<string, unknown>>() || {};
+  const next = { ...current, ...patch };
+  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(next));
+  window.dispatchEvent(new CustomEvent(USER_UPDATED_EVENT, { detail: next }));
+}
 
 export function warmUpBackend(): void {
   if (typeof window === "undefined") return;
@@ -28,7 +50,7 @@ export function getStoredToken(): string | null {
   return localStorage.getItem(AUTH_TOKEN_KEY);
 }
 
-export function getStoredRefreshToken(): string | null {
+function getStoredRefreshToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem(REFRESH_TOKEN_KEY);
 }
@@ -184,6 +206,50 @@ export async function apiRequest<T>(
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.detail || "Request failed. Please try again.");
+  }
+  return data as T;
+}
+
+export async function apiUploadFile<T>(
+  path: string,
+  file: File,
+  fieldName = "file",
+  allowRetry = true
+): Promise<T> {
+  const token = getStoredToken();
+  const formData = new FormData();
+  formData.append(fieldName, file);
+
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers,
+      body: formData,
+    });
+  } catch {
+    throw new Error("Unable to upload image. Please check that the backend server is running.");
+  }
+
+  if (res.status === 401 && allowRetry) {
+    const refreshed = await tryRefreshAccessToken();
+    if (refreshed) {
+      return apiUploadFile<T>(path, file, fieldName, false);
+    }
+    clearAuthSession();
+    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+      window.location.href = "/login";
+    }
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || "Image upload failed. Please try again.");
   }
   return data as T;
 }

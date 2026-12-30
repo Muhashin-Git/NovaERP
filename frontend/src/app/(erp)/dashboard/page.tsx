@@ -1,72 +1,46 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Activity,
   ArrowUpRight,
+  Boxes,
   Building2,
   Check,
   CheckCircle2,
+  ClipboardList,
   Clock,
   Copy,
+  FileCheck2,
   Fingerprint,
-  Globe,
   KeyRound,
-  Laptop,
   Lock,
+  MessageSquare,
+  Plug,
+  Receipt,
   RefreshCw,
   ScanBarcode,
-  Search,
   Settings,
   ShieldCheck,
   Sparkles,
+  TrendingUp,
   Users,
-  Zap,
+  WifiOff,
 } from "lucide-react";
 import { apiRequest, getStoredUser } from "@/lib/api";
 import { DeviceMetadata, getDeviceMetadata } from "@/lib/device";
 import { formatRelativeTime, getGreeting } from "@/lib/format";
-import { COMMERCE_MODULES } from "@/config/commerce";
 import { EASE_CURVE } from "@/config/motion";
-import { ERP_MODULES, getModuleCounts } from "@/modules/shared/registry";
+import { useAccess } from "@/providers/AccessProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { DeviceIcon } from "@/components/ui/DeviceIcon";
 import type { DashboardSummary } from "@/types";
 
-function MiniSparkline({ points, strokeClass }: { points: number[]; strokeClass: string }) {
-  const max = Math.max(...points, 1);
-  const min = Math.min(...points, 0);
-  const range = Math.max(max - min, 1);
-  const width = 78;
-  const height = 26;
-
-  const coords = points
-    .map((v, i) => {
-      const x = (i / Math.max(points.length - 1, 1)) * width;
-      const y = height - ((v - min) / range) * (height - 6) - 3;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-
-  return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="overflow-visible shrink-0">
-      <polyline
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        points={coords}
-        className={strokeClass}
-      />
-    </svg>
-  );
-}
-
 export default function DashboardPage() {
   const { toast } = useToast();
+  const { allowedNavItems, can } = useAccess();
 
   const [session, setSession] = useState<DeviceMetadata | null>(null);
   const [data, setData] = useState<DashboardSummary | null>(null);
@@ -77,10 +51,8 @@ export default function DashboardPage() {
   const [userName, setUserName] = useState("Administrator");
   const [dateLabel, setDateLabel] = useState("");
   const [timeLabel, setTimeLabel] = useState("");
-
-  const [deviceQuery, setDeviceQuery] = useState("");
-  const [eventFilter, setEventFilter] = useState<"ALL" | "VERIFIED" | "PENDING" | "USED">("ALL");
   const [copiedFp, setCopiedFp] = useState(false);
+  const [activeFeed, setActiveFeed] = useState<"commerce" | "invoices" | "security">("commerce");
 
   const fetchSummary = useCallback(
     (isManual = false) => {
@@ -91,8 +63,8 @@ export default function DashboardPage() {
           setLastSynced(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
           if (isManual) {
             toast({
-              title: "Telemetry synced",
-              description: "Latest devices and audit records loaded from PostgreSQL.",
+              title: "Executive telemetry synced",
+              description: "Latest live PostgreSQL aggregates loaded.",
               variant: "success",
             });
           }
@@ -133,25 +105,6 @@ export default function DashboardPage() {
     return () => clearInterval(timer);
   }, [fetchSummary]);
 
-  const filteredDevices = useMemo(() => {
-    const list = data?.recent_devices || [];
-    const q = deviceQuery.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (d) =>
-        d.device_name.toLowerCase().includes(q) ||
-        (d.ip_address || "").toLowerCase().includes(q) ||
-        (d.browser || "").toLowerCase().includes(q) ||
-        (d.os || "").toLowerCase().includes(q)
-    );
-  }, [data?.recent_devices, deviceQuery]);
-
-  const filteredEvents = useMemo(() => {
-    const list = data?.recent_security_events || [];
-    if (eventFilter === "ALL") return list;
-    return list.filter((e) => e.status === eventFilter);
-  }, [data?.recent_security_events, eventFilter]);
-
   const handleCopyFingerprint = () => {
     if (!session?.device_fingerprint) return;
     navigator.clipboard
@@ -170,8 +123,8 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="space-y-6">
-        <div className="h-32 rounded-2xl surface-card skeleton-shimmer" />
+      <div className="space-y-5">
+        <div className="h-36 rounded-2xl surface-card skeleton-shimmer" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-36 rounded-2xl surface-card skeleton-shimmer" />
@@ -180,11 +133,11 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-8 space-y-5">
             <div className="h-72 rounded-2xl surface-card skeleton-shimmer" />
-            <div className="h-64 rounded-2xl surface-card skeleton-shimmer" />
+            <div className="h-56 rounded-2xl surface-card skeleton-shimmer" />
           </div>
           <div className="lg:col-span-4 space-y-5">
             <div className="h-64 rounded-2xl surface-card skeleton-shimmer" />
-            <div className="h-64 rounded-2xl surface-card skeleton-shimmer" />
+            <div className="h-56 rounded-2xl surface-card skeleton-shimmer" />
           </div>
         </div>
       </div>
@@ -192,72 +145,76 @@ export default function DashboardPage() {
   }
 
   const kpis = data?.kpis;
-  const trustedCount = kpis?.trusted_devices ?? 0;
-  const verifiedOtps = kpis?.verified_otps ?? 0;
-  const activeUsers = kpis?.active_users ?? 0;
+  const ent = data?.enterprise;
 
-  const securityScore = trustedCount > 0 ? 98 : 92;
+  const trustedCount = kpis?.trusted_devices ?? 0;
+  const openAlerts = kpis?.open_security_alerts ?? 0;
+  const activeUsers = kpis?.active_users ?? 0;
+  const onlineUsers = kpis?.online_users ?? 1;
+
+  const securityScore = Math.max(82, (trustedCount > 0 ? 98 : 92) - Math.min(openAlerts * 2, 10));
   const ringRadius = 38;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringOffset = ringCircumference * (1 - securityScore / 100);
 
-  const metrics = [
+  const executiveKpis = [
     {
-      label: "Active Organization",
-      value: `#${data?.company_no ?? 1}`,
-      meta: data?.company_name || "NovaERP",
-      pill: "Tenant Live",
-      href: "/settings",
-      icon: Building2,
-      sparkline: [4, 5, 5, 6, 7, 7, 8],
-      sparkColor: "text-indigo-500/70 dark:text-emerald-400/80",
-      accentBar: "from-indigo-500 to-blue-500 dark:from-[#006A4E] dark:to-emerald-400",
+      label: "POS & Synced Revenue",
+      value: `$${(ent?.pos_revenue ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+      meta: `${ent?.pos_receipts_count ?? 0} POS receipts · ${(ent?.connected_connectors ?? 0)}/${ent?.total_connectors ?? 0} connectors live`,
+      pill: "Sales & POS",
+      href: "/sales",
+      icon: TrendingUp,
+      accentBar: "from-sky-500 to-indigo-500 dark:from-teal-400 dark:to-emerald-400",
       iconWrap:
-        "bg-indigo-50 dark:bg-emerald-500/15 border-indigo-200/70 dark:border-emerald-400/25 text-indigo-600 dark:text-emerald-300",
+        "bg-sky-50 dark:bg-teal-500/15 border-sky-200/75 dark:border-teal-400/25 text-sky-600 dark:text-teal-300",
     },
     {
-      label: "Trusted Devices",
-      value: String(trustedCount),
-      meta: "Bypass Email OTP",
-      pill: trustedCount > 0 ? "Verified" : "Pending",
-      href: "/security",
+      label: "Procurement & 3-Way Match",
+      value: String(ent?.active_pos ?? 0),
+      meta: `${ent?.open_rfqs ?? 0} open RFQs · ${ent?.pending_invoice_matches ?? 0} pending AI matches`,
+      pill: `${ent?.approved_suppliers ?? 0} Vendors`,
+      href: "/procurement",
+      icon: ClipboardList,
+      accentBar: "from-amber-500 to-orange-500 dark:from-amber-400 dark:to-emerald-400",
+      iconWrap:
+        "bg-amber-50 dark:bg-amber-400/15 border-amber-200/75 dark:border-amber-300/25 text-amber-600 dark:text-amber-300",
+    },
+    {
+      label: "Inventory & Warehouses",
+      value: String(ent?.catalog_items ?? 0),
+      meta: `${ent?.stores_count ?? 0} configured stores & departments`,
+      pill: "Catalog Live",
+      href: "/material-management",
+      icon: Boxes,
+      accentBar: "from-indigo-500 to-violet-500 dark:from-[#006A4E] dark:to-emerald-400",
+      iconWrap:
+        "bg-indigo-50 dark:bg-emerald-500/15 border-indigo-200/75 dark:border-emerald-400/25 text-indigo-600 dark:text-emerald-300",
+    },
+    {
+      label: "Zero-Trust Identity",
+      value: `${activeUsers} Users`,
+      meta: `${onlineUsers} online · ${trustedCount} trusted · ${openAlerts} open alerts`,
+      pill: openAlerts === 0 ? "Clean" : `${openAlerts} Alerts`,
+      href: "/user-access-control",
       icon: ShieldCheck,
-      sparkline: [2, 3, 3, 4, 4, Math.max(trustedCount, 2), Math.max(trustedCount + 1, 3)],
-      sparkColor: "text-emerald-500/80 dark:text-emerald-300/85",
       accentBar: "from-emerald-500 to-teal-500 dark:from-emerald-400 dark:to-teal-300",
       iconWrap:
-        "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/70 dark:border-emerald-400/25 text-emerald-600 dark:text-emerald-300",
-    },
-    {
-      label: "OTP Verifications",
-      value: String(verifiedOtps),
-      meta: "SHA-256 Email 2FA",
-      pill: "Audited",
-      href: "/activity",
-      icon: KeyRound,
-      sparkline: [1, 2, 2, 4, 3, 5, Math.max(verifiedOtps, 4)],
-      sparkColor: "text-sky-500/80 dark:text-teal-300/85",
-      accentBar: "from-sky-500 to-cyan-500 dark:from-teal-400 dark:to-cyan-300",
-      iconWrap:
-        "bg-sky-50 dark:bg-teal-500/15 border-sky-200/70 dark:border-teal-400/25 text-sky-600 dark:text-teal-300",
-    },
-    {
-      label: "Active Directory",
-      value: String(activeUsers),
-      meta: `Role: ${(kpis?.role || "admin").toUpperCase()}`,
-      pill: "RBAC On",
-      href: "/settings",
-      icon: Users,
-      sparkline: [3, 3, 4, 4, 5, 5, Math.max(activeUsers, 5)],
-      sparkColor: "text-violet-500/75 dark:text-amber-300/85",
-      accentBar: "from-violet-500 to-indigo-500 dark:from-amber-400 dark:to-emerald-400",
-      iconWrap:
-        "bg-violet-50 dark:bg-amber-400/15 border-violet-200/70 dark:border-amber-300/25 text-violet-600 dark:text-amber-300",
+        "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/75 dark:border-emerald-400/25 text-emerald-600 dark:text-emerald-300",
     },
   ];
 
+  const workspaceCards = allowedNavItems.filter(
+    (item) => item.href !== "/dashboard" && item.href !== "/settings"
+  );
+
+  const posReceipts = data?.recent_pos_receipts ?? [];
+  const syncTxns = data?.recent_synced_transactions ?? [];
+  const invoiceMatches = data?.recent_invoice_matches ?? [];
+  const securityEvents = data?.recent_security_events ?? [];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Executive Command Hero */}
       <section className="surface-card rounded-2xl p-6 sm:p-7 overflow-hidden">
         <div className="pointer-events-none absolute -top-20 -right-14 h-56 w-56 rounded-full bg-indigo-500/10 dark:bg-[#006A4E]/35 blur-3xl" />
@@ -268,12 +225,12 @@ export default function DashboardPage() {
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 dark:bg-emerald-500/15 border border-indigo-200/75 dark:border-emerald-400/25 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:text-emerald-200">
-                <Sparkles className="h-3 w-3" />
-                {data?.company_name || "NovaERP"}
+                <Building2 className="h-3 w-3" />
+                {data?.company_name || "NovaERP"} · #{data?.company_no ?? 1}
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/75 dark:border-emerald-400/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-                Zero-Trust Active
+                Zero-Trust Active · {onlineUsers} Online
               </span>
               {dateLabel && (
                 <span className="inline-flex items-center gap-1.5 rounded-full surface-subtle px-2.5 py-0.5 text-[11px] font-medium text-slate-500 dark:text-emerald-100/70 tabular-nums">
@@ -291,7 +248,7 @@ export default function DashboardPage() {
             </h1>
 
             <p className="text-[13px] text-slate-500 dark:text-emerald-100/65 max-w-2xl">
-              Unified Commerce OS command center—orchestrating Sales, Payments, E-Commerce, and Zero-Trust device telemetry.
+              Live enterprise command center unifying Operations, Procurement AI 3-Way Match, Offline-First POS, Omnichannel Connectors &amp; Zero-Trust Governance.
               {lastSynced && (
                 <span className="ml-2 text-[11.5px] font-mono text-slate-400 dark:text-emerald-200/50">
                   · Synced {lastSynced}
@@ -300,122 +257,55 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => fetchSummary(true)}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-emerald-300/[0.15] bg-white/95 dark:bg-emerald-300/[0.06] hover:border-indigo-300 dark:hover:border-emerald-400/40 hover:bg-white dark:hover:bg-emerald-300/[0.12] px-3.5 py-2.5 text-xs font-semibold text-slate-700 dark:text-emerald-100 shadow-xs transition-all"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-emerald-300/[0.15] bg-white/95 dark:bg-emerald-300/[0.06] hover:border-indigo-300 dark:hover:border-emerald-400/40 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-emerald-100 shadow-xs transition-all"
             >
               <RefreshCw
                 className={`h-3.5 w-3.5 text-slate-400 dark:text-emerald-300/80 ${
                   refreshing ? "animate-spin text-indigo-600 dark:text-emerald-300" : ""
                 }`}
               />
-              {refreshing ? "Syncing..." : "Sync Data"}
+              {refreshing ? "Syncing..." : "Sync"}
             </button>
 
-            <Link
-              href="/sales/forms/transaction/point-of-sales"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200/90 dark:border-emerald-400/35 bg-indigo-50/90 dark:bg-emerald-500/15 hover:bg-indigo-100/90 dark:hover:bg-emerald-500/25 px-3.5 py-2.5 text-xs font-semibold text-indigo-700 dark:text-emerald-200 shadow-xs transition-all"
-            >
-              <ScanBarcode className="h-3.5 w-3.5" />
-              Point Of Sales
-            </Link>
+            {can("sl.point-of-sales", "VIEW") && (
+              <Link
+                href="/sales/forms/transaction/point-of-sales"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200/90 dark:border-emerald-400/35 bg-indigo-50/90 dark:bg-emerald-500/15 hover:bg-indigo-100/90 dark:hover:bg-emerald-500/25 px-3.5 py-2 text-xs font-semibold text-indigo-700 dark:text-emerald-200 shadow-xs transition-all"
+              >
+                <ScanBarcode className="h-3.5 w-3.5" />
+                POS Terminal
+              </Link>
+            )}
+
+            {can("ai.ai-copilot", "VIEW") && (
+              <Link
+                href="/ai-copilot"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-emerald-300/[0.15] bg-white/95 dark:bg-emerald-300/[0.06] hover:border-indigo-300 dark:hover:border-emerald-400/40 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-emerald-100 shadow-xs transition-all"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300" />
+                AI Copilot
+              </Link>
+            )}
 
             <Link
-              href="/activity"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-emerald-300/[0.15] bg-white/95 dark:bg-emerald-300/[0.06] hover:border-indigo-300 dark:hover:border-emerald-400/40 px-3.5 py-2.5 text-xs font-semibold text-slate-700 dark:text-emerald-100 shadow-xs transition-all"
+              href="/user-access-control"
+              className="group inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 dark:from-[#006A4E] dark:to-emerald-600 dark:hover:from-emerald-600 dark:hover:to-teal-500 px-4 py-2 text-xs font-semibold text-white shadow-luminous dark:shadow-luminous-emerald transition-all"
             >
-              <Activity className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300" />
-              Audit Stream
-            </Link>
-
-            <Link
-              href="/security"
-              className="group inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 dark:from-[#006A4E] dark:to-emerald-600 dark:hover:from-emerald-600 dark:hover:to-teal-500 px-4 py-2.5 text-xs font-semibold text-white shadow-luminous dark:shadow-luminous-emerald transition-all"
-            >
-              Security &amp; Devices
+              Security Control
               <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Core ERP Modules Strip (Material Management, Procurement & Sales) */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        {ERP_MODULES.map((mod) => {
-          const counts = getModuleCounts(mod);
-          return (
-            <Link
-              key={mod.key}
-              href={mod.href}
-              className="group surface-card-hover rounded-2xl p-4 flex items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <span
-                  className={`h-11 w-11 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${mod.accentWrap}`}
-                >
-                  <mod.icon className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-bold text-slate-900 dark:text-emerald-50 truncate">
-                      {mod.label}
-                    </span>
-                    <span className="rounded-md bg-slate-100 dark:bg-emerald-300/[0.08] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-600 dark:text-emerald-200/80 shrink-0">
-                      {mod.code}
-                    </span>
-                  </div>
-                  <div className="text-[11.5px] text-slate-500 dark:text-emerald-200/60 truncate mt-0.5">
-                    {counts.setup} Setup · {counts.transaction}{" "}
-                    {counts.transaction === 1 ? "Transaction" : "Transactions"} · {counts.reports}{" "}
-                    {counts.reports === 1 ? "Report" : "Reports"}
-                  </div>
-                </div>
-              </div>
-              <ArrowUpRight className="h-4 w-4 text-slate-300 dark:text-emerald-300/40 group-hover:text-indigo-600 dark:group-hover:text-emerald-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-            </Link>
-          );
-        })}
-      </section>
-
-      {/* Commerce OS Launch Strip (driven by config/commerce.ts) */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        {COMMERCE_MODULES.filter((mod) => mod.id !== "sales").map((mod) => (
-          <Link
-            key={mod.id}
-            href={mod.href}
-            className="group surface-card-hover rounded-2xl p-4 flex items-center justify-between gap-3"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <span
-                className={`h-10 w-10 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${mod.accentWrap}`}
-              >
-                <mod.icon className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[13px] font-bold text-slate-900 dark:text-emerald-50 truncate">
-                    {mod.label}
-                  </span>
-                  <span className="rounded-md bg-slate-100 dark:bg-emerald-300/[0.08] px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-600 dark:text-emerald-200/80 shrink-0">
-                    {mod.shortBadge}
-                  </span>
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-emerald-200/60 truncate mt-0.5">
-                  {mod.quickSummary}
-                </div>
-              </div>
-            </div>
-            <ArrowUpRight className="h-4 w-4 text-slate-300 dark:text-emerald-300/40 group-hover:text-indigo-600 dark:group-hover:text-emerald-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
-          </Link>
-        ))}
-      </section>
-
-      {/* 4-Column Live PostgreSQL KPI Strip */}
+      {/* 4-Column Live PostgreSQL Enterprise KPIs */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {metrics.map((m) => (
+        {executiveKpis.map((m) => (
           <Link
             key={m.label}
             href={m.href}
@@ -429,7 +319,7 @@ export default function DashboardPage() {
                 <span className="text-[11.5px] font-semibold text-slate-500 dark:text-emerald-100/65">
                   {m.label}
                 </span>
-                <div className="mt-2.5 text-[28px] font-bold tracking-tight tabular-nums text-slate-900 dark:text-emerald-50 leading-none">
+                <div className="mt-2.5 text-[26px] font-bold tracking-tight tabular-nums text-slate-900 dark:text-emerald-50 leading-none">
                   {m.value}
                 </div>
               </div>
@@ -440,16 +330,13 @@ export default function DashboardPage() {
               </span>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-emerald-300/[0.08] flex items-end justify-between gap-2">
-              <div className="min-w-0">
-                <span className="inline-flex items-center rounded-md bg-slate-100/90 dark:bg-emerald-300/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-emerald-200/80">
-                  {m.pill}
-                </span>
-                <div className="mt-1 text-[11.5px] text-slate-500 dark:text-emerald-200/55 truncate">
-                  {m.meta}
-                </div>
-              </div>
-              <MiniSparkline points={m.sparkline} strokeClass={m.sparkColor} />
+            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-emerald-300/[0.08] flex items-center justify-between gap-2">
+              <span className="text-[11px] text-slate-500 dark:text-emerald-200/55 truncate">
+                {m.meta}
+              </span>
+              <span className="inline-flex items-center rounded-md bg-slate-100/90 dark:bg-emerald-300/[0.08] px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-emerald-200/80 shrink-0">
+                {m.pill}
+              </span>
             </div>
           </Link>
         ))}
@@ -458,238 +345,298 @@ export default function DashboardPage() {
       {/* Main 12-Column Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-8 space-y-5">
-          {/* Trusted Devices Table */}
+          {/* Live Operational Intelligence Feed */}
           <section className="surface-card rounded-2xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200/75 dark:border-emerald-300/[0.09] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="h-9 w-9 rounded-xl bg-indigo-50 dark:bg-emerald-500/15 border border-indigo-200/75 dark:border-emerald-400/25 flex items-center justify-center shrink-0">
-                  <Laptop className="h-4 w-4 text-indigo-600 dark:text-emerald-300" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-sm font-semibold text-slate-900 dark:text-emerald-50">
-                      Trusted Devices
-                    </h2>
-                    <span className="rounded-full bg-slate-100 dark:bg-emerald-300/[0.09] px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-slate-600 dark:text-emerald-200">
-                      {filteredDevices.length}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-emerald-100/60">
-                    Verified endpoints persisted in PostgreSQL
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <div className="relative flex-1 sm:w-48">
-                  <Search className="h-3.5 w-3.5 text-slate-400 dark:text-emerald-200/50 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={deviceQuery}
-                    onChange={(e) => setDeviceQuery(e.target.value)}
-                    placeholder="Filter device or IP..."
-                    className="w-full rounded-xl border border-slate-200/85 dark:border-emerald-300/[0.12] bg-slate-50/80 dark:bg-emerald-300/[0.04] pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-emerald-50 placeholder:text-slate-400 dark:placeholder:text-emerald-200/45 focus:bg-white dark:focus:bg-[#0c241e] focus:border-indigo-400 dark:focus:border-emerald-400/50 focus:outline-none transition"
-                  />
-                </div>
-                <Link
-                  href="/security"
-                  className="text-xs font-semibold text-indigo-600 dark:text-emerald-300 hover:underline inline-flex items-center gap-1 shrink-0"
-                >
-                  Manage
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50/85 dark:bg-emerald-300/[0.035] border-b border-slate-200/65 dark:border-emerald-300/[0.08] text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-emerald-200/60">
-                  <tr>
-                    <th className="px-5 py-3">Endpoint</th>
-                    <th className="px-5 py-3">IP Address</th>
-                    <th className="px-5 py-3">Last Active</th>
-                    <th className="px-5 py-3 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-emerald-300/[0.07]">
-                  {filteredDevices.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="px-5 py-10 text-center text-slate-400 dark:text-emerald-200/50">
-                        {deviceQuery
-                          ? `No trusted devices match "${deviceQuery}".`
-                          : "No trusted devices recorded yet."}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredDevices.map((device) => (
-                      <tr
-                        key={device.device_no}
-                        className="hover:bg-indigo-50/35 dark:hover:bg-emerald-300/[0.04] transition-colors"
-                      >
-                        <td className="px-5 py-3.5">
-                          <div className="flex items-center gap-3">
-                            <div className="h-8 w-8 rounded-lg bg-slate-100/90 dark:bg-emerald-300/[0.07] border border-slate-200/70 dark:border-emerald-300/[0.11] flex items-center justify-center shrink-0">
-                              <DeviceIcon os={device.os} className="h-4 w-4 text-slate-600 dark:text-emerald-200" />
-                            </div>
-                            <div>
-                              <div className="font-semibold text-slate-900 dark:text-emerald-50">
-                                {device.device_name}
-                              </div>
-                              <div className="text-[11px] text-slate-400 dark:text-emerald-200/55">
-                                {device.browser || "Browser"} · {device.os || "Desktop"}
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <span className="inline-flex items-center rounded-md bg-slate-100/90 dark:bg-emerald-300/[0.07] border border-slate-200/70 dark:border-emerald-300/[0.11] px-2 py-0.5 font-mono text-[11px] text-slate-700 dark:text-emerald-100/90">
-                            {device.ip_address || "127.0.0.1"}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <div className="font-medium text-slate-700 dark:text-emerald-100/85">
-                            {formatRelativeTime(device.last_login_at)}
-                          </div>
-                          <div className="text-[10.5px] text-slate-400 dark:text-emerald-200/50 tabular-nums">
-                            {device.last_login_at
-                              ? new Date(device.last_login_at).toLocaleTimeString([], {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })
-                              : "—"}
-                          </div>
-                        </td>
-                        <td className="px-5 py-3.5 text-right">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-400/25 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-                            Trusted
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {/* OTP Audit Stream */}
-          <section className="surface-card rounded-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200/75 dark:border-emerald-300/[0.09] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="h-9 w-9 rounded-xl bg-sky-50 dark:bg-teal-500/15 border border-sky-200/75 dark:border-teal-400/25 flex items-center justify-center shrink-0">
-                  <Activity className="h-4 w-4 text-sky-600 dark:text-teal-300" />
+                  <Activity className="h-4 w-4 text-indigo-600 dark:text-emerald-300" />
                 </div>
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-emerald-50">
-                    Recent OTP &amp; Verification Events
+                    Live Operational Telemetry
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-emerald-100/60">
-                    Live authentication audit timeline from PostgreSQL
+                    Real-time PostgreSQL transactions across POS, AI OCR &amp; Zero-Trust auth
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {(["ALL", "VERIFIED", "PENDING", "USED"] as const).map((status) => {
-                  const active = eventFilter === status;
-                  return (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() => setEventFilter(status)}
-                      className={`rounded-lg px-2.5 py-1 text-[10.5px] font-semibold transition-all ${
-                        active
-                          ? "bg-indigo-600 dark:bg-emerald-500/25 text-white dark:text-emerald-100 border border-indigo-600 dark:border-emerald-400/40 shadow-xs"
-                          : "surface-subtle text-slate-500 dark:text-emerald-200/65 hover:text-slate-800 dark:hover:text-emerald-100"
-                      }`}
-                    >
-                      {status === "ALL" ? "All" : status.charAt(0) + status.slice(1).toLowerCase()}
-                    </button>
-                  );
-                })}
+              <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100/90 dark:bg-emerald-300/[0.06] border border-slate-200/75 dark:border-emerald-300/[0.10] p-1">
+                {(
+                  [
+                    { id: "commerce", label: "POS & Connectors" },
+                    { id: "invoices", label: "AI 3-Way Match" },
+                    { id: "security", label: "Auth Audit" },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveFeed(t.id)}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                      activeFeed === t.id
+                        ? "bg-white dark:bg-[#0e2d24] text-slate-900 dark:text-emerald-50 shadow-xs"
+                        : "text-slate-500 dark:text-emerald-200/60 hover:text-slate-900 dark:hover:text-emerald-100"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-emerald-300/[0.07]">
-              {filteredEvents.length === 0 ? (
-                <div className="px-5 py-10 text-center text-xs text-slate-400 dark:text-emerald-200/50">
-                  No {eventFilter === "ALL" ? "" : eventFilter.toLowerCase() + " "}OTP events recorded.
-                </div>
-              ) : (
-                filteredEvents.map((ev) => {
-                  const isVerified = ev.status === "VERIFIED";
-                  const isPending = ev.status === "PENDING";
-                  return (
-                    <div
-                      key={ev.otp_no}
-                      className="px-5 py-3.5 flex items-center justify-between gap-4 text-xs hover:bg-slate-50/75 dark:hover:bg-emerald-300/[0.035] transition-colors"
-                    >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <span
-                          className={`h-2.5 w-2.5 rounded-full shrink-0 ring-4 ${
-                            isVerified
-                              ? "bg-emerald-500 ring-emerald-500/15"
-                              : isPending
-                              ? "bg-amber-500 ring-amber-500/15"
-                              : "bg-slate-400 ring-slate-400/15"
-                          }`}
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-slate-900 dark:text-emerald-50 truncate">
-                              {ev.device_name}
-                            </span>
-                            <span className="rounded-md bg-slate-100 dark:bg-emerald-300/[0.07] px-1.5 py-0.5 text-[10px] font-mono text-slate-500 dark:text-emerald-200/65">
-                              {ev.purpose}
-                            </span>
+            {activeFeed === "commerce" && (
+              <div className="divide-y divide-slate-100 dark:divide-emerald-300/[0.07]">
+                {posReceipts.length === 0 && syncTxns.length === 0 ? (
+                  <div className="px-5 py-10 text-center text-xs text-slate-400 dark:text-emerald-200/55">
+                    No POS receipts or synced connector transactions yet. Launch POS or trigger a connector sync.
+                  </div>
+                ) : (
+                  <>
+                    {posReceipts.map((r) => (
+                      <div
+                        key={`pos-${r.pos_receipt_no}`}
+                        className="px-5 py-3.5 flex items-center justify-between gap-4 text-xs hover:bg-slate-50/75 dark:hover:bg-emerald-300/[0.035] transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="h-8 w-8 rounded-lg bg-sky-50 dark:bg-teal-500/15 border border-sky-200/75 dark:border-teal-400/25 flex items-center justify-center text-sky-600 dark:text-teal-300 shrink-0">
+                            <Receipt className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold font-mono text-slate-900 dark:text-emerald-50">
+                                {r.receipt_number}
+                              </span>
+                              {r.synced_from_offline && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200/75 dark:border-amber-400/25 px-1.5 py-0.5 text-[9.5px] font-semibold text-amber-700 dark:text-amber-300">
+                                  <WifiOff className="h-2.5 w-2.5" />
+                                  Offline Sync
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-slate-400 dark:text-emerald-200/55 truncate">
+                              {r.customer_name} · {r.branch_name} ({r.channel})
+                            </div>
                           </div>
-                          <div className="text-[11px] text-slate-400 dark:text-emerald-200/55 mt-0.5 flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono text-slate-500 dark:text-emerald-100/70">
-                              {ev.ip_address}
-                            </span>
-                            <span>·</span>
-                            <span className="inline-flex items-center gap-1 tabular-nums">
-                              <Clock className="h-3 w-3" />
-                              {ev.created_at ? new Date(ev.created_at).toLocaleString() : "—"}
-                            </span>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-bold tabular-nums text-slate-900 dark:text-emerald-50">
+                            ${r.grand_total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          </div>
+                          <div className="text-[10.5px] text-slate-400 dark:text-emerald-200/50">
+                            {formatRelativeTime(r.issued_at ?? undefined)}
                           </div>
                         </div>
                       </div>
-
-                      <span
-                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold tracking-wide ${
-                          isVerified
-                            ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/25 text-emerald-700 dark:text-emerald-300"
-                            : isPending
-                            ? "bg-amber-50 dark:bg-amber-500/15 border-amber-200/80 dark:border-amber-400/25 text-amber-700 dark:text-amber-300"
-                            : "bg-slate-100 dark:bg-emerald-300/[0.08] border-slate-200/80 dark:border-emerald-300/[0.12] text-slate-600 dark:text-emerald-100/80"
-                        }`}
+                    ))}
+                    {syncTxns.map((t) => (
+                      <div
+                        key={`sync-${t.sync_txn_no}`}
+                        className="px-5 py-3.5 flex items-center justify-between gap-4 text-xs hover:bg-slate-50/75 dark:hover:bg-emerald-300/[0.035] transition-colors"
                       >
-                        {ev.status}
-                      </span>
-                    </div>
-                  );
-                })
-              )}
-            </div>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="h-8 w-8 rounded-lg bg-indigo-50 dark:bg-emerald-500/15 border border-indigo-200/75 dark:border-emerald-400/25 flex items-center justify-center text-indigo-600 dark:text-emerald-300 shrink-0">
+                            <Plug className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold font-mono text-slate-900 dark:text-emerald-50">
+                                {t.external_ref}
+                              </span>
+                              <span className="rounded-md bg-slate-100 dark:bg-emerald-300/[0.08] px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-600 dark:text-emerald-200/75">
+                                {t.category}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-slate-400 dark:text-emerald-200/55 truncate">
+                              {t.customer_or_party} · {t.channel_label}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-bold tabular-nums text-slate-900 dark:text-emerald-50">
+                            {t.currency_code} {t.amount.toLocaleString()}
+                          </div>
+                          <div className="text-[10.5px] text-emerald-600 dark:text-emerald-300 font-semibold">
+                            {t.status}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
+
+            {activeFeed === "invoices" && (
+              <div className="divide-y divide-slate-100 dark:divide-emerald-300/[0.07]">
+                {invoiceMatches.length === 0 ? (
+                  <div className="px-5 py-10 text-center text-xs text-slate-400 dark:text-emerald-200/55">
+                    No AI 3-way invoice matches recorded yet. Open Procurement → AI Invoice 3-Way Match.
+                  </div>
+                ) : (
+                  invoiceMatches.map((m) => {
+                    const clean = m.match_status === "MATCHED";
+                    return (
+                      <div
+                        key={m.match_no}
+                        className="px-5 py-3.5 flex items-center justify-between gap-4 text-xs hover:bg-slate-50/75 dark:hover:bg-emerald-300/[0.035] transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 ${
+                              clean
+                                ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/75 dark:border-emerald-400/25 text-emerald-600 dark:text-emerald-300"
+                                : "bg-amber-50 dark:bg-amber-500/15 border-amber-200/75 dark:border-amber-400/25 text-amber-600 dark:text-amber-300"
+                            }`}
+                          >
+                            <FileCheck2 className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="font-semibold font-mono text-slate-900 dark:text-emerald-50">
+                              {m.invoice_number}
+                            </div>
+                            <div className="text-[11px] text-slate-400 dark:text-emerald-200/55 truncate">
+                              {m.supplier_name} · Variance: {m.currency_code} {m.variance_amount >= 0 ? "+" : ""}
+                              {m.variance_amount.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="font-bold tabular-nums text-slate-900 dark:text-emerald-50">
+                            {m.currency_code} {m.extracted_total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          </div>
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold mt-0.5 ${
+                              clean
+                                ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/25 text-emerald-700 dark:text-emerald-300"
+                                : "bg-amber-50 dark:bg-amber-500/15 border-amber-200/80 dark:border-amber-400/25 text-amber-700 dark:text-amber-300"
+                            }`}
+                          >
+                            {m.match_status} · {m.approval_status}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {activeFeed === "security" && (
+              <div className="divide-y divide-slate-100 dark:divide-emerald-300/[0.07]">
+                {securityEvents.length === 0 ? (
+                  <div className="px-5 py-10 text-center text-xs text-slate-400 dark:text-emerald-200/55">
+                    No recent OTP authentication challenges recorded.
+                  </div>
+                ) : (
+                  securityEvents.map((ev) => {
+                    const isVerified = ev.status === "VERIFIED";
+                    return (
+                      <div
+                        key={ev.otp_no}
+                        className="px-5 py-3.5 flex items-center justify-between gap-4 text-xs hover:bg-slate-50/75 dark:hover:bg-emerald-300/[0.035] transition-colors"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`h-2.5 w-2.5 rounded-full shrink-0 ring-4 ${
+                              isVerified
+                                ? "bg-emerald-500 ring-emerald-500/15"
+                                : "bg-amber-500 ring-amber-500/15"
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-900 dark:text-emerald-50 truncate">
+                              {ev.device_name}
+                            </div>
+                            <div className="text-[11px] font-mono text-slate-400 dark:text-emerald-200/55">
+                              {ev.purpose} · {ev.ip_address}
+                            </div>
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10.5px] font-semibold ${
+                            isVerified
+                              ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200/80 dark:border-emerald-400/25 text-emerald-700 dark:text-emerald-300"
+                              : "bg-amber-50 dark:bg-amber-500/15 border-amber-200/80 dark:border-amber-400/25 text-amber-700 dark:text-amber-300"
+                          }`}
+                        >
+                          {ev.status}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
 
             <div className="px-5 py-3 border-t border-slate-200/70 dark:border-emerald-300/[0.08] bg-slate-50/60 dark:bg-emerald-300/[0.02] flex items-center justify-between text-xs">
               <span className="text-slate-500 dark:text-emerald-200/55">
-                Showing latest {filteredEvents.length} audit entries
+                PostgreSQL multi-tenant real-time feed
               </span>
               <Link
-                href="/activity"
+                href={
+                  activeFeed === "commerce"
+                    ? "/sales"
+                    : activeFeed === "invoices"
+                    ? "/procurement/forms/transaction/invoice-entry"
+                    : "/user-access-control/reports/audit-security"
+                }
                 className="font-semibold text-indigo-600 dark:text-emerald-300 hover:underline inline-flex items-center gap-1"
               >
-                Open full audit log
+                Open full workspace
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </section>
+
+          {/* Enterprise Modules Grid (RBAC Filtered) */}
+          <section className="surface-card rounded-2xl p-5">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-emerald-50">
+                  Enterprise Modules
+                </h2>
+                <p className="text-[11.5px] text-slate-500 dark:text-emerald-100/60">
+                  Production workspaces authorized for your role
+                </p>
+              </div>
+              <span className="rounded-full bg-slate-100 dark:bg-emerald-300/[0.08] px-2.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-slate-600 dark:text-emerald-200">
+                {workspaceCards.length} active
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {workspaceCards.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="group rounded-xl surface-subtle border border-slate-200/75 dark:border-emerald-300/[0.09] hover:border-indigo-300/90 dark:hover:border-emerald-400/40 hover:bg-white dark:hover:bg-emerald-300/[0.06] p-3.5 flex items-start justify-between gap-3 transition-all"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className="h-9 w-9 rounded-xl bg-white dark:bg-emerald-500/15 border border-slate-200/80 dark:border-emerald-400/25 flex items-center justify-center text-indigo-600 dark:text-emerald-300 shrink-0 group-hover:scale-105 transition-transform">
+                      <item.icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[13px] font-semibold text-slate-900 dark:text-emerald-50 truncate">
+                          {item.label}
+                        </span>
+                        <kbd className="kbd-chip hidden sm:inline-flex shrink-0">{item.shortcut}</kbd>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-emerald-200/60 line-clamp-2 mt-0.5">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 text-slate-300 dark:text-emerald-300/40 group-hover:text-indigo-600 dark:group-hover:text-emerald-300 shrink-0 mt-0.5 transition-colors" />
+                </Link>
+              ))}
+            </div>
+          </section>
         </div>
 
-        {/* Right 4 Columns */}
+        {/* Right 4 Columns: Security Posture & Active Device */}
         <div className="lg:col-span-4 space-y-5">
           <section className="surface-card rounded-2xl p-5 overflow-hidden bg-gradient-to-br from-white via-white to-emerald-50/40 dark:from-[#081b16] dark:via-[#081b16] dark:to-[#006A4E]/25">
             <div className="top-sheen" />
@@ -708,7 +655,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/75 dark:border-emerald-400/25 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                Grade A+
+                {securityScore >= 95 ? "Grade A+" : "Grade A"}
               </span>
             </div>
 
@@ -756,20 +703,20 @@ export default function DashboardPage() {
 
               <div className="space-y-1.5 text-xs">
                 <div className="font-semibold text-slate-900 dark:text-emerald-50">
-                  All 4 security layers enforced
+                  Enterprise IAM Enforced
                 </div>
                 <p className="text-[11.5px] text-slate-500 dark:text-emerald-100/65 leading-relaxed">
-                  Unrecognized logins require a 6-digit SHA-256 Email OTP before issuing rotated JWT sessions.
+                  Argon2id hashing, RBAC/ABAC isolation, SoD guard &amp; SHA-256 hash-chained audit logs active.
                 </p>
               </div>
             </div>
 
             <div className="mt-3.5 space-y-2 text-xs">
               {[
-                { icon: Lock, label: "Brute-Force Rate Limiter" },
-                { icon: KeyRound, label: "SHA-256 Email OTP 2FA" },
-                { icon: Fingerprint, label: "Environment-Bound Device ID" },
-                { icon: ShieldCheck, label: "JWT Rotation & JTI Revocation" },
+                { icon: Lock, label: "Argon2id + Lockout Guard" },
+                { icon: KeyRound, label: "TOTP & Email OTP MFA" },
+                { icon: Fingerprint, label: "Device Fingerprint Binding" },
+                { icon: ShieldCheck, label: "SHA-256 Append-Only Audit" },
               ].map((item) => (
                 <div
                   key={item.label}
@@ -779,107 +726,73 @@ export default function DashboardPage() {
                     <item.icon className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300 shrink-0" />
                     {item.label}
                   </span>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
                 </div>
               ))}
             </div>
           </section>
 
-          <section className="surface-card rounded-2xl p-5 overflow-hidden">
-            <div className="top-sheen" />
-            <div className="pb-3.5 border-b border-slate-200/70 dark:border-emerald-300/[0.09] flex items-center justify-between">
+          {/* Current Session Endpoint Card */}
+          <section className="surface-card rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-indigo-50 dark:bg-emerald-500/15 border border-indigo-200/75 dark:border-emerald-400/25 flex items-center justify-center">
-                  <Globe className="h-4 w-4 text-indigo-600 dark:text-emerald-300" />
+                <div className="h-8 w-8 rounded-lg bg-indigo-50 dark:bg-emerald-500/15 border border-indigo-200/75 dark:border-emerald-400/25 flex items-center justify-center text-indigo-600 dark:text-emerald-300">
+                  <DeviceIcon os={session?.os} className="h-4 w-4" />
                 </div>
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-emerald-50">
-                    Current Session
+                    Active Session
                   </h2>
                   <p className="text-[11px] text-slate-500 dark:text-emerald-100/60">
-                    Active client fingerprint
+                    {session?.device_name || "Current browser"}
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/75 dark:border-emerald-400/25 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-                Live
+              <span className="rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/75 dark:border-emerald-400/25 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                {trustedCount} Trusted
               </span>
             </div>
-
-            <dl className="mt-2.5 divide-y divide-slate-100 dark:divide-emerald-300/[0.08] text-xs">
-              {[
-                { label: "Device", value: session?.device_name || "This device" },
-                { label: "Browser", value: session?.browser || "—" },
-                { label: "OS", value: session?.os || "—" },
-                { label: "Role", value: (kpis?.role || "admin").toUpperCase() },
-                { label: "Tenant", value: `#${data?.company_no ?? 1}` },
-              ].map((row) => (
-                <div key={row.label} className="py-2.5 flex items-center justify-between gap-3">
-                  <dt className="text-slate-500 dark:text-emerald-200/60">{row.label}</dt>
-                  <dd className="font-semibold text-slate-900 dark:text-emerald-50 truncate text-right">
-                    {row.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
 
             {session?.device_fingerprint && (
-              <div className="mt-3 pt-3 border-t border-slate-100 dark:border-emerald-300/[0.08]">
-                <div className="flex items-center justify-between gap-2 rounded-xl surface-subtle px-3 py-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Fingerprint className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300 shrink-0" />
-                    <span className="font-mono text-[11px] text-slate-600 dark:text-emerald-100/80 truncate">
-                      {session.device_fingerprint}
-                    </span>
+              <div className="rounded-xl surface-subtle px-3 py-2.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-emerald-200/50">
+                    Device Fingerprint
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleCopyFingerprint}
-                    aria-label="Copy device fingerprint"
-                    className="p-1 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-emerald-300 hover:bg-white dark:hover:bg-emerald-300/[0.10] transition shrink-0"
-                  >
-                    {copiedFp ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-500" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
+                  <div className="font-mono text-[11px] text-slate-700 dark:text-emerald-100 truncate mt-0.5">
+                    {session.device_fingerprint}
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleCopyFingerprint}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-emerald-300 hover:bg-slate-200/60 dark:hover:bg-emerald-300/[0.08] transition shrink-0"
+                  aria-label="Copy device fingerprint"
+                >
+                  {copiedFp ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </button>
               </div>
             )}
-          </section>
 
-          <section className="surface-card rounded-2xl p-4">
-            <div className="flex items-center gap-2 mb-3 px-1">
-              <Zap className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300" />
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-emerald-200/60">
-                Quick Actions
-              </span>
-            </div>
             <div className="grid grid-cols-2 gap-2">
-              {[
-                { href: "/security", label: "Manage Devices", icon: ShieldCheck },
-                { href: "/activity", label: "Audit Log", icon: Activity },
-                { href: "/settings", label: "Preferences", icon: Settings },
-              ].map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="flex items-center gap-2 rounded-xl surface-subtle hover:border-indigo-300/80 dark:hover:border-emerald-400/35 px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-emerald-100 transition"
-                >
-                  <item.icon className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              ))}
-              <button
-                type="button"
-                onClick={() => fetchSummary(true)}
-                className="flex items-center gap-2 rounded-xl surface-subtle hover:border-indigo-300/80 dark:hover:border-emerald-400/35 px-3 py-2.5 text-xs font-semibold text-slate-700 dark:text-emerald-100 transition"
+              <Link
+                href="/settings"
+                className="flex items-center justify-center gap-1.5 rounded-xl surface-subtle hover:border-indigo-300 dark:hover:border-emerald-400/35 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-emerald-100 transition"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300 shrink-0" />
-                <span className="truncate">Sync Now</span>
-              </button>
+                <Settings className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300" />
+                My Devices
+              </Link>
+              <Link
+                href="/chat"
+                className="flex items-center justify-center gap-1.5 rounded-xl surface-subtle hover:border-indigo-300 dark:hover:border-emerald-400/35 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-emerald-100 transition"
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-indigo-500 dark:text-emerald-300" />
+                Team Chat
+              </Link>
             </div>
           </section>
         </div>

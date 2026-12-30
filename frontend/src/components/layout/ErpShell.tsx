@@ -2,12 +2,20 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
-import { apiRequest, getStoredToken, getStoredUser, logoutSession } from "@/lib/api";
-import { NAV_ITEMS } from "@/config/navigation";
+import { ShieldAlert, Sparkles } from "lucide-react";
+import {
+  apiRequest,
+  getStoredToken,
+  getStoredUser,
+  logoutSession,
+  USER_UPDATED_EVENT,
+  USER_STORAGE_KEY,
+} from "@/lib/api";
 import { APPLE_PAGE_VARIANTS } from "@/config/motion";
+import { AccessProvider, useAccess } from "@/providers/AccessProvider";
 import { useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { RealtimeProvider, useRealtime } from "@/providers/RealtimeProvider";
@@ -84,6 +92,19 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
     setCollapsed(localStorage.getItem(SIDEBAR_KEY) === "1");
     setReady(true);
 
+    // Keep cached user profile (including avatar_url) synced with PostgreSQL
+    apiRequest<UserProfile>("/auth/me")
+      .then((fresh) => {
+        setUser(fresh);
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(fresh));
+      })
+      .catch(() => {});
+
+    const onUserUpdated = () => {
+      setUser(getStoredUser<UserProfile>());
+    };
+    window.addEventListener(USER_UPDATED_EVENT, onUserUpdated);
+
     apiRequest<DashboardSummary>("/dashboard/summary")
       .then((res) => {
         const events = res.recent_security_events || [];
@@ -98,9 +119,13 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
         });
       })
       .catch(() => {});
+
+    return () => {
+      window.removeEventListener(USER_UPDATED_EVENT, onUserUpdated);
+    };
   }, [router]);
 
-  // Global keyboard shortcuts (Ctrl+K, Ctrl+B, Alt+T, ?, and G + chord)
+  // Global keyboard shortcuts (Ctrl+K, Ctrl+B, Alt+T, ?)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -141,23 +166,11 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
       if (e.key === "?") {
         e.preventDefault();
         setShortcutsOpen((p) => !p);
-        return;
-      }
-
-      const now = Date.now();
-      if (lower === "g") {
-        chordRef.current = { key: "g", time: now };
-        return;
-      }
-      if (chordRef.current && chordRef.current.key === "g" && now - chordRef.current.time < 900) {
-        chordRef.current = null;
-        const matched = NAV_ITEMS.find((item) => item.chordKey === lower);
-        if (matched) router.push(matched.href);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router, toggleCollapsed, toggleTheme]);
+  }, [toggleCollapsed, toggleTheme]);
 
   if (!ready) {
     return (
@@ -176,37 +189,40 @@ export default function ErpShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <RealtimeProvider user={user}>
-      <ErpShellInner
-        pathname={pathname}
-        collapsed={collapsed}
-        mobileOpen={mobileOpen}
-        searchOpen={searchOpen}
-        shortcutsOpen={shortcutsOpen}
-        copiedEmail={copiedEmail}
-        user={user}
-        stats={stats}
-        preference={preference}
-        density={density}
-        setMobileOpen={setMobileOpen}
-        setSearchOpen={setSearchOpen}
-        setShortcutsOpen={setShortcutsOpen}
-        toggleCollapsed={toggleCollapsed}
-        handleCopyEmail={handleCopyEmail}
-        handleLogout={handleLogout}
-        onNavigate={(href) => router.push(href)}
-        onSetTheme={(t) => {
-          setTheme(t);
-          toast({ title: `Theme switched to ${t}`, variant: "info" });
-        }}
-        onSetDensity={(d) => {
-          setDensity(d);
-          toast({ title: `Interface density set to ${d}`, variant: "info" });
-        }}
-      >
-        {children}
-      </ErpShellInner>
-    </RealtimeProvider>
+    <AccessProvider user={user}>
+      <RealtimeProvider user={user}>
+        <ErpShellInner
+          pathname={pathname}
+          collapsed={collapsed}
+          mobileOpen={mobileOpen}
+          searchOpen={searchOpen}
+          shortcutsOpen={shortcutsOpen}
+          copiedEmail={copiedEmail}
+          user={user}
+          stats={stats}
+          preference={preference}
+          density={density}
+          chordRef={chordRef}
+          setMobileOpen={setMobileOpen}
+          setSearchOpen={setSearchOpen}
+          setShortcutsOpen={setShortcutsOpen}
+          toggleCollapsed={toggleCollapsed}
+          handleCopyEmail={handleCopyEmail}
+          handleLogout={handleLogout}
+          onNavigate={(href) => router.push(href)}
+          onSetTheme={(t) => {
+            setTheme(t);
+            toast({ title: `Theme switched to ${t}`, variant: "info" });
+          }}
+          onSetDensity={(d) => {
+            setDensity(d);
+            toast({ title: `Interface density set to ${d}`, variant: "info" });
+          }}
+        >
+          {children}
+        </ErpShellInner>
+      </RealtimeProvider>
+    </AccessProvider>
   );
 }
 
@@ -222,6 +238,7 @@ function ErpShellInner({
   stats,
   preference,
   density,
+  chordRef,
   setMobileOpen,
   setSearchOpen,
   setShortcutsOpen,
@@ -243,6 +260,7 @@ function ErpShellInner({
   stats: WorkspaceStats;
   preference: ReturnType<typeof useTheme>["preference"];
   density: ReturnType<typeof useTheme>["density"];
+  chordRef: React.MutableRefObject<{ key: string; time: number } | null>;
   setMobileOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setSearchOpen: React.Dispatch<React.SetStateAction<boolean>>;
   setShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -254,17 +272,80 @@ function ErpShellInner({
   onSetDensity: (d: ReturnType<typeof useTheme>["density"]) => void;
 }) {
   const { toggleDock } = useRealtime();
+  const { toast } = useToast();
+  const {
+    loading: accessLoading,
+    allowedNavItems,
+    canAccessPath,
+    primaryRoleLabel,
+    idleTimeoutMinutes,
+  } = useAccess();
+
+  // Dynamic policy-driven idle session inactivity auto-logout
+  useEffect(() => {
+    if (!idleTimeoutMinutes || idleTimeoutMinutes <= 0) return;
+    const timeoutMs = idleTimeoutMinutes * 60 * 1000;
+    let timer = setTimeout(() => {
+      toast({
+        title: "Session expired due to inactivity",
+        description: `Signed out automatically after ${idleTimeoutMinutes} minute(s) idle per Security Policy.`,
+        variant: "info",
+      });
+      void handleLogout();
+    }, timeoutMs);
+
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        toast({
+          title: "Session expired due to inactivity",
+          description: `Signed out automatically after ${idleTimeoutMinutes} minute(s) idle per Security Policy.`,
+          variant: "info",
+        });
+        void handleLogout();
+      }, timeoutMs);
+    };
+
+    const events: Array<keyof WindowEventMap> = ["mousemove", "keydown", "mousedown", "touchstart"];
+    events.forEach((ev) => window.addEventListener(ev, reset, { passive: true }));
+    return () => {
+      clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, reset));
+    };
+  }, [handleLogout, idleTimeoutMinutes, toast]);
 
   useEffect(() => {
-    const onAltChat = (e: KeyboardEvent) => {
+    const onChordAndChat = (e: KeyboardEvent) => {
       if (e.altKey && e.key.toLowerCase() === "c") {
         e.preventDefault();
         toggleDock();
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+      if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const lower = e.key.toLowerCase();
+      const now = Date.now();
+      if (lower === "g") {
+        chordRef.current = { key: "g", time: now };
+        return;
+      }
+      if (chordRef.current && chordRef.current.key === "g" && now - chordRef.current.time < 900) {
+        chordRef.current = null;
+        const matched = allowedNavItems.find((item) => item.chordKey === lower);
+        if (matched) onNavigate(matched.href);
       }
     };
-    window.addEventListener("keydown", onAltChat);
-    return () => window.removeEventListener("keydown", onAltChat);
-  }, [toggleDock]);
+    window.addEventListener("keydown", onChordAndChat);
+    return () => window.removeEventListener("keydown", onChordAndChat);
+  }, [allowedNavItems, chordRef, onNavigate, toggleDock]);
+
+  const routeAllowed = !accessLoading && canAccessPath(pathname);
 
   return (
     <div className="min-h-screen flex bg-[#f4f7fc] dark:bg-[#040d0a] workspace-ambient text-slate-900 dark:text-slate-100">
@@ -277,6 +358,7 @@ function ErpShellInner({
         onToggleCollapsed={toggleCollapsed}
         onCloseMobile={() => setMobileOpen(false)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenCommandPalette={() => setSearchOpen(true)}
         onLogout={handleLogout}
       />
 
@@ -303,7 +385,46 @@ function ErpShellInner({
             animate="visible"
             className="flex-1 w-full flex flex-col"
           >
-            {children}
+            {accessLoading ? (
+              <div className="flex-1 flex items-center justify-center p-6">
+                <div className="flex items-center gap-2.5 text-xs font-medium text-slate-500 dark:text-emerald-200/70">
+                  <div className="h-4 w-4 rounded-full border-2 border-indigo-600 dark:border-emerald-400 border-t-transparent animate-spin" />
+                  Verifying workspace permissions...
+                </div>
+              </div>
+            ) : routeAllowed ? (
+              children
+            ) : (
+              <div className="flex-1 flex items-center justify-center p-6">
+                <div className="surface-card rounded-2xl p-8 max-w-md w-full text-center space-y-4">
+                  <div className="mx-auto h-12 w-12 rounded-2xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200/80 dark:border-rose-400/30 flex items-center justify-center text-rose-600 dark:text-rose-300">
+                    <ShieldAlert className="h-6 w-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-emerald-50">
+                      Access Denied (403)
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-emerald-200/65 leading-relaxed">
+                      Your assigned role{" "}
+                      <span className="font-semibold text-slate-700 dark:text-emerald-100">
+                        {primaryRoleLabel}
+                      </span>{" "}
+                      does not have permission to view{" "}
+                      <code className="font-mono text-[11px] text-rose-600 dark:text-rose-300">
+                        {pathname}
+                      </code>
+                      .
+                    </p>
+                  </div>
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex items-center justify-center rounded-xl bg-gradient-to-b from-indigo-600 to-indigo-700 dark:from-emerald-500 dark:to-[#006A4E] px-4 py-2 text-xs font-semibold text-white shadow-luminous dark:shadow-luminous-emerald"
+                  >
+                    Return to Command Overview
+                  </Link>
+                </div>
+              </div>
+            )}
           </motion.div>
         </main>
       </div>

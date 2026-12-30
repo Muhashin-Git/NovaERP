@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from datetime import datetime, timezone
@@ -14,9 +15,11 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.security import sign_chat_attachment_url
+from app.core.utils import safe_json_loads as _safe_json_loads
 from app.core.ws_manager import ws_manager
 from app.models.auth import User
 from app.models.live_chat import ChatMessage, ChatRoom, ChatRoomMember
+from app.modules.live_chat import bot_service
 
 DEFAULT_CHANNELS: tuple[dict[str, str], ...] = (
     {
@@ -119,15 +122,6 @@ def _iso(dt: datetime | None) -> str | None:
     return dt.isoformat()
 
 
-def _safe_json_loads(raw: str | None, default: Any) -> Any:
-    if not raw:
-        return default
-    try:
-        return json.loads(raw)
-    except Exception:
-        return default
-
-
 def _slugify(value: str) -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
     return slug[:60] or f"room-{uuid4().hex[:6]}"
@@ -140,7 +134,9 @@ def _serialize_user(user: User, company_no: int) -> dict[str, Any]:
         "email": user.email,
         "role": user.role,
         "avatar_url": user.avatar_url,
-        "presence": ws_manager.get_user_presence(company_no, user.user_no),
+        "presence": "online"
+        if user.role == bot_service.BOT_ROLE
+        else ws_manager.get_user_presence(company_no, user.user_no),
     }
 
 
@@ -282,6 +278,10 @@ def ensure_default_channels(db: Session, user: User) -> None:
 
     if created_any or joined_any:
         db.commit()
+
+    bot = bot_service.ensure_bot_user(db, company_no)
+    bot_service.ensure_bot_direct_room(db, user, bot)
+    db.commit()
 
 
 def list_company_users(db: Session, company_no: int) -> list[dict[str, Any]]:
@@ -1038,11 +1038,21 @@ def create_message(
     if client_temp_id:
         serialized["client_temp_id"] = client_temp_id
 
+    trigger_bot, _, is_direct_room = bot_service.should_trigger_bot(
+        db,
+        sender=user,
+        room_no=room.room_no,
+        body=cleaned_body,
+        message_type=final_type,
+    )
+
     return {
         "message": serialized,
         "room_name": room.name,
         "recipient_user_nos": get_room_recipient_user_nos(db, room),
         "mention_ids": sorted(mention_ids),
+        "trigger_bot": trigger_bot,
+        "is_direct_room": is_direct_room,
     }
 
 
@@ -1384,4 +1394,17 @@ async def dispatch_created_message_events(user: User, result: dict[str, Any]) ->
             target_user_no=mentioned_uid,
             actor_email=user.email,
             metadata={"room_no": message["room_no"], "message_no": message["message_no"]},
+        )
+
+    if result.get("trigger_bot"):
+        asyncio.create_task(
+            bot_service.handle_bot_reply_async(
+                company_no=company_no,
+                room_no=message["room_no"],
+                trigger_user_no=user.user_no,
+                trigger_message_no=message["message_no"],
+                trigger_body=message["body"],
+                is_direct_room=bool(result.get("is_direct_room")),
+                recipient_user_nos=recipients,
+            )
         )

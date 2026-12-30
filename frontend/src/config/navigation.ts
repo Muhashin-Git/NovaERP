@@ -1,14 +1,16 @@
 import {
-  Activity,
   Boxes,
+  Building2,
   ClipboardList,
   CreditCard,
+  KeyRound,
   LayoutDashboard,
   LucideIcon,
   MessageSquare,
+  Plug,
   Settings,
-  ShieldCheck,
   ShoppingBag,
+  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import type { ErpModuleKey } from "@/modules/shared/types";
@@ -18,12 +20,14 @@ export interface NavItem {
   label: string;
   shortLabel: string;
   desc: string;
-  section: "Commerce OS" | "Security" | "System";
+  section: "Operations" | "Intelligence" | "Governance";
   icon: LucideIcon;
   shortcut: string;
   chordKey: string;
   badgeKey?: "devices" | "events" | "chat";
   moduleKey?: ErpModuleKey;
+  /** Optional permission code required to view this non-module nav item. */
+  permCode?: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -31,8 +35,8 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/dashboard",
     label: "Command Overview",
     shortLabel: "Overview",
-    desc: "Unified Commerce OS KPIs & zero-trust telemetry",
-    section: "Commerce OS",
+    desc: "Live executive ERP telemetry, revenue, procurement & zero-trust posture",
+    section: "Operations",
     icon: LayoutDashboard,
     shortcut: "G D",
     chordKey: "d",
@@ -41,8 +45,8 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/material-management",
     label: "Material Management",
     shortLabel: "Materials",
-    desc: "Stores, requisitions, QA stock posting, audits & reports",
-    section: "Commerce OS",
+    desc: "Stores, requisitions, QA stock posting, audits & valuation reports",
+    section: "Operations",
     icon: Boxes,
     shortcut: "G T",
     chordKey: "t",
@@ -52,8 +56,8 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/procurement",
     label: "Procurement",
     shortLabel: "Procurement",
-    desc: "RFQs, quotation comparison, PO verify, invoices & ledgers",
-    section: "Commerce OS",
+    desc: "RFQs, quotation comparison, PO verify, AI 3-way invoices & vendor ledgers",
+    section: "Operations",
     icon: ClipboardList,
     shortcut: "G R",
     chordKey: "r",
@@ -64,7 +68,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Sales",
     shortLabel: "Sales",
     desc: "Omnichannel POS, B2B orders & revenue velocity",
-    section: "Commerce OS",
+    section: "Operations",
     icon: TrendingUp,
     shortcut: "G L",
     chordKey: "l",
@@ -75,60 +79,84 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Payments",
     shortLabel: "Payments",
     desc: "Instant settlements, gateway rails & reconciliation",
-    section: "Commerce OS",
+    section: "Operations",
     icon: CreditCard,
     shortcut: "G M",
     chordKey: "m",
+    permCode: "pay.payments",
   },
   {
     href: "/ecommerce",
     label: "E-Commerce",
     shortLabel: "E-Commerce",
     desc: "Online storefronts, order sync & fulfillment",
-    section: "Commerce OS",
+    section: "Operations",
     icon: ShoppingBag,
     shortcut: "G E",
     chordKey: "e",
+    permCode: "ecom.ecommerce",
+  },
+  {
+    href: "/vendor-portal",
+    label: "Vendor Portal",
+    shortLabel: "Vendors",
+    desc: "Self-service supplier directory, RFQs, AI bid scoring & PO invoicing",
+    section: "Operations",
+    icon: Building2,
+    shortcut: "G V",
+    chordKey: "v",
+    permCode: "vp.vendor-portal",
+  },
+  {
+    href: "/integrations",
+    label: "Integrations & Webhooks",
+    shortLabel: "Integrations",
+    desc: "bKash, SSLCommerz, Stripe, Shopify, Pathao, Steadfast & HMAC Webhooks",
+    section: "Operations",
+    icon: Plug,
+    shortcut: "G N",
+    chordKey: "n",
+    permCode: "int.integrations",
+  },
+  {
+    href: "/ai-copilot",
+    label: "AI Copilot",
+    shortLabel: "AI Copilot",
+    desc: "RBAC-aware bilingual LLM ERP assistant & automated invoice intelligence",
+    section: "Intelligence",
+    icon: Sparkles,
+    shortcut: "G I",
+    chordKey: "i",
+    permCode: "ai.ai-copilot",
   },
   {
     href: "/chat",
     label: "Live Chat",
     shortLabel: "Live Chat",
-    desc: "Team channels & real-time direct messaging",
-    section: "Commerce OS",
+    desc: "Real-time team channels, direct messages & Nova assistant",
+    section: "Intelligence",
     icon: MessageSquare,
     shortcut: "G C",
     chordKey: "c",
     badgeKey: "chat",
   },
   {
-    href: "/security",
-    label: "Security & Devices",
+    href: "/user-access-control",
+    label: "User & Security Control",
     shortLabel: "Security",
-    desc: "Trusted devices, fingerprints & zero-trust guard",
-    section: "Security",
-    icon: ShieldCheck,
-    shortcut: "G S",
-    chordKey: "s",
-    badgeKey: "devices",
-  },
-  {
-    href: "/activity",
-    label: "Audit & Activity",
-    shortLabel: "Activity",
-    desc: "Live OTP challenges & verification timeline",
-    section: "Security",
-    icon: Activity,
-    shortcut: "G A",
-    chordKey: "a",
-    badgeKey: "events",
+    desc: "Enterprise IAM, RBAC/ABAC, SoD, MFA, active sessions & SHA-256 audit",
+    section: "Governance",
+    icon: KeyRound,
+    shortcut: "G U",
+    chordKey: "u",
+    moduleKey: "user-access-control",
   },
   {
     href: "/settings",
     label: "Workspace Settings",
     shortLabel: "Settings",
-    desc: "Account identity, appearance & preferences",
-    section: "System",
+    desc: "Account identity, personal trusted devices, sign-in log & appearance",
+    section: "Governance",
     icon: Settings,
     shortcut: "G P",
     chordKey: "p",
@@ -136,9 +164,9 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 export const NAV_SECTIONS: Array<NavItem["section"]> = [
-  "Commerce OS",
-  "Security",
-  "System",
+  "Operations",
+  "Intelligence",
+  "Governance",
 ];
 
 export function isActivePath(pathname: string, href: string): boolean {

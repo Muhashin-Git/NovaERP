@@ -105,6 +105,7 @@ export default function LiveChatDock() {
                     name={activeRoom.display_name}
                     avatarUrl={activeRoom.dm_peer?.avatar_url}
                     presence={activeRoom.dm_peer?.presence || "offline"}
+                    isBot={activeRoom.dm_peer?.role === "bot"}
                     size="sm"
                   />
                 ) : (

@@ -6,8 +6,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import auth, dashboard, ws
 from app.core.config import settings
 from app.core.database import Base, engine
-from app.models import live_chat as live_chat_models
-from app.modules import live_chat_router, material_management_router, procurement_router
+from app.models import ENTERPRISE_TABLES, live_chat as live_chat_models
+from app.modules.user_access_control.services.bootstrap import install_database_objects
+from app.modules import (
+    ai_copilot_router,
+    integrations_router,
+    live_chat_router,
+    material_management_router,
+    pos_router,
+    procurement_router,
+    user_access_control_router,
+    vendor_portal_router,
+)
 
 
 @asynccontextmanager
@@ -19,9 +29,11 @@ async def lifespan(_app: FastAPI):
                 live_chat_models.ChatRoom.__table__,
                 live_chat_models.ChatRoomMember.__table__,
                 live_chat_models.ChatMessage.__table__,
+                *ENTERPRISE_TABLES,
             ],
             checkfirst=True,
         )
+        install_database_objects(engine)
     except Exception:
         # Non-fatal if DB is momentarily waking up; init_db handles full provisioning
         pass
@@ -54,9 +66,12 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
-    response.headers["Cross-Origin-Resource-Policy"] = "same-site"
-
     path = request.url.path
+    if "/user-access-control/avatars/" in path:
+        response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
+    else:
+        response.headers["Cross-Origin-Resource-Policy"] = "same-site"
+
     if not (path.startswith("/docs") or path.startswith("/redoc") or path.startswith("/openapi")):
         if "Content-Security-Policy" not in response.headers:
             response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
@@ -80,6 +95,11 @@ app.include_router(ws.router, prefix=settings.API_V1_PREFIX)
 app.include_router(live_chat_router, prefix=settings.API_V1_PREFIX)
 app.include_router(material_management_router, prefix=settings.API_V1_PREFIX)
 app.include_router(procurement_router, prefix=settings.API_V1_PREFIX)
+app.include_router(user_access_control_router, prefix=settings.API_V1_PREFIX)
+app.include_router(ai_copilot_router, prefix=settings.API_V1_PREFIX)
+app.include_router(pos_router, prefix=settings.API_V1_PREFIX)
+app.include_router(integrations_router, prefix=settings.API_V1_PREFIX)
+app.include_router(vendor_portal_router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/")

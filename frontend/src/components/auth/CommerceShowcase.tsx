@@ -3,15 +3,15 @@
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Layers, Sparkles, TrendingUp, Wallet } from "lucide-react";
-import { COMMERCE_MODULES, COMMERCE_MODULE_MAP } from "@/config/commerce";
+import { SHOWCASE_PILLARS, SHOWCASE_PILLAR_MAP } from "@/config/showcase";
 import { EASE_CURVE, SPRING_SNAPPY } from "@/config/motion";
 import { useTheme } from "@/providers/ThemeProvider";
-import type { CommerceModuleKey } from "@/types";
+import type { ShowcasePillarKey } from "@/types";
 
 interface CommerceShowcaseProps {
-  activeModuleId: CommerceModuleKey;
+  activeModuleId: ShowcasePillarKey;
   timezone: string;
-  onSelectModule: (id: CommerceModuleKey) => void;
+  onSelectModule: (id: ShowcasePillarKey) => void;
   onPauseCycle: () => void;
 }
 
@@ -23,7 +23,7 @@ export default function CommerceShowcase({
 }: CommerceShowcaseProps) {
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const activeModule = COMMERCE_MODULE_MAP[activeModuleId];
+  const activeModule = SHOWCASE_PILLAR_MAP[activeModuleId];
   const ActiveIcon = activeModule.icon;
 
   return (
@@ -60,7 +60,7 @@ export default function CommerceShowcase({
               </span>
             </div>
             <p className="text-[11.5px] text-slate-500 dark:text-emerald-200/60">
-              Sales · Payments · E-Commerce
+              POS · AI Copilot · Zero-Trust IAM
             </p>
           </div>
         </div>
@@ -93,7 +93,7 @@ export default function CommerceShowcase({
           onMouseEnter={onPauseCycle}
           className="mt-5 inline-flex flex-wrap items-center gap-1.5 rounded-2xl bg-white/80 dark:bg-[#081d17]/85 border border-slate-200/85 dark:border-emerald-300/[0.12] p-1.5 backdrop-blur-xl shadow-xs"
         >
-          {COMMERCE_MODULES.map((mod) => {
+          {SHOWCASE_PILLARS.map((mod) => {
             const active = mod.id === activeModuleId;
             const ModIcon = mod.icon;
             return (

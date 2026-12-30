@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { PauseCircle, Tag } from "lucide-react";
-import type { PosTerminalState } from "../../hooks/usePosTerminal";
+import type { PosTerminalState } from "../../usePosTerminal";
 import { formatMoney } from "../../utils";
 import { ModalShell } from "./ModalShell";
 

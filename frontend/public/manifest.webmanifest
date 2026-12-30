@@ -1,0 +1,28 @@
+{
+  "name": "NovaERP — AI & Omnichannel Commerce OS",
+  "short_name": "NovaERP",
+  "description": "Offline-First Enterprise Resource Planning, POS Terminal, AI Copilot & Omnichannel Hub",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#061612",
+  "theme_color": "#006A4E",
+  "orientation": "any",
+  "categories": ["business", "finance", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Offline POS Terminal",
+      "short_name": "POS",
+      "url": "/sales/forms/transaction/point-of-sales"
+    },
+    {
+      "name": "AI Copilot",
+      "short_name": "Copilot",
+      "url": "/ai-copilot"
+    },
+    {
+      "name": "Vendor Portal",
+      "short_name": "Vendors",
+      "url": "/vendor-portal"
+    }
+  ]
+}

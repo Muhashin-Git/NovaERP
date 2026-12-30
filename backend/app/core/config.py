@@ -49,6 +49,13 @@ class Settings(BaseSettings):
     FRONTEND_URL: str = "http://localhost:3000"
     CORS_ORIGINS: str = ""
 
+    # LLM-Powered Nova Copilot & Vision OCR (Optional — gracefully falls back to local ERP agent)
+    AI_PROVIDER: str = "auto"  # auto | openai | gemini | anthropic | local
+    AI_API_KEY: str = ""
+    AI_MODEL: str = "gpt-4o-mini"
+    AI_BASE_URL: str = ""
+    AI_TIMEOUT_SECONDS: int = 20
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

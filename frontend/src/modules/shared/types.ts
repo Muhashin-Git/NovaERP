@@ -1,6 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 
-export type ErpModuleKey = "material-management" | "procurement" | "sales";
+export type ErpModuleKey =
+  | "material-management"
+  | "procurement"
+  | "sales"
+  | "user-access-control";
 
 export type ErpScreenCategory = "setup" | "transaction" | "reports";
 
@@ -9,8 +13,8 @@ export interface ErpScreenItem {
   label: string;
   href: string;
   moduleKey: ErpModuleKey;
-  group: "Forms" | "Reports";
-  subGroup?: "Setup" | "Transaction";
+  group: string;
+  subGroup?: string;
   category: ErpScreenCategory;
   code: string;
   description: string;
@@ -26,8 +30,9 @@ export interface ErpSubGroup {
 }
 
 export interface ErpMenuGroup {
-  key: "forms" | "reports";
-  label: "Forms" | "Reports";
+  key: string;
+  label: string;
+  description?: string;
   subGroups?: ErpSubGroup[];
   items?: ErpScreenItem[];
 }

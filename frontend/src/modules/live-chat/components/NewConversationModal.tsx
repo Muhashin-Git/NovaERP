@@ -44,12 +44,14 @@ export default function NewConversationModal({
 
   const filteredUsers = useMemo(() => {
     const q = userSearch.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
-      (u) =>
-        u.full_name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q)
-    );
+    const list = q
+      ? users.filter(
+          (u) =>
+            u.full_name.toLowerCase().includes(q) ||
+            u.email.toLowerCase().includes(q)
+        )
+      : users;
+    return [...list].sort((a, b) => (b.role === "bot" ? 1 : 0) - (a.role === "bot" ? 1 : 0));
   }, [userSearch, users]);
 
   const otherUsers = useMemo(
@@ -195,11 +197,17 @@ export default function NewConversationModal({
                               name={u.full_name}
                               avatarUrl={u.avatar_url}
                               presence={u.presence}
+                              isBot={u.role === "bot"}
                               size="sm"
                             />
                             <div className="min-w-0">
                               <div className="text-xs font-semibold text-slate-900 dark:text-emerald-50 truncate">
                                 {u.full_name}
+                                {u.role === "bot" && (
+                                  <span className="ml-1.5 rounded-full bg-indigo-100 dark:bg-emerald-500/20 px-1.5 py-0.2 text-[9px] font-bold uppercase text-indigo-700 dark:text-emerald-200">
+                                    ERP Bot
+                                  </span>
+                                )}
                                 {u.user_no === currentUserNo && (
                                   <span className="ml-1.5 text-[10px] font-medium text-indigo-600 dark:text-emerald-300">
                                     (Saved Notes)

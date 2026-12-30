@@ -30,10 +30,12 @@ import {
   ShieldCheck,
   Sun,
 } from "lucide-react";
-import { getNavByPath, NAV_ITEMS } from "@/config/navigation";
+import { getNavByPath } from "@/config/navigation";
 import { APPLE_POPOVER_VARIANTS } from "@/config/motion";
-import { formatRelativeTime, getInitials } from "@/lib/format";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { formatRelativeTime } from "@/lib/format";
 import { findErpScreenByPath } from "@/modules/shared/registry";
+import { useAccess } from "@/providers/AccessProvider";
 import { useRealtime } from "@/providers/RealtimeProvider";
 import { useTheme } from "@/providers/ThemeProvider";
 import { useToast } from "@/providers/ToastProvider";
@@ -69,6 +71,7 @@ export default function TopBar({
 }: TopBarProps) {
   const { preference, density, setTheme, setDensity } = useTheme();
   const { toast } = useToast();
+  const { allowedNavItems, canAccessPath, primaryRoleLabel, getDynamicLabel } = useAccess();
 
   const [quickOpen, setQuickOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -120,7 +123,6 @@ export default function TopBar({
   const currentNav = getNavByPath(pathname);
   const erpMatch = findErpScreenByPath(pathname);
   const CurrentIcon = currentNav.icon;
-  const initials = getInitials(user?.full_name);
 
   const notifications = useMemo(() => {
     const liveMapped = wsNotifs.map((n) => ({
@@ -162,7 +164,7 @@ export default function TopBar({
         title: `${stats.devices} trusted ${stats.devices === 1 ? "device" : "devices"} registered`,
         desc: "Unrecognized endpoints automatically trigger Email OTP.",
         time: "PostgreSQL live",
-        href: "/security",
+        href: "/settings",
         tone: "indigo" as const,
         icon: ShieldCheck,
         isLive: false,
@@ -177,7 +179,9 @@ export default function TopBar({
           ? `Recorded for ${stats.latestEventDevice}`
           : "6-digit SHA-256 hashed verification enabled.",
         time: `${stats.verified} verified`,
-        href: "/activity",
+        href: canAccessPath("/user-access-control/reports/audit-security")
+          ? "/user-access-control/reports/audit-security"
+          : "/settings",
         tone: "sky" as const,
         icon: Activity,
         isLive: false,
@@ -242,7 +246,9 @@ export default function TopBar({
                 </>
               )}
               <span className="font-semibold text-slate-900 dark:text-emerald-50 truncate">
-                {erpMatch?.screen ? erpMatch.screen.label : currentNav.label}
+                {erpMatch?.screen
+                  ? getDynamicLabel(erpMatch.screen.href, erpMatch.screen.label)
+                  : getDynamicLabel(currentNav.href, currentNav.label)}
               </span>
             </div>
             <p className="hidden xl:block text-[11px] text-slate-400 dark:text-emerald-200/50 truncate leading-tight mt-0.5">
@@ -280,7 +286,7 @@ export default function TopBar({
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 dark:bg-emerald-400" />
           </span>
-          Commerce Nodes Live
+          Enterprise OS Live
         </div>
 
         {/* Quick Jump Popover */}
@@ -318,7 +324,7 @@ export default function TopBar({
                   Quick Jump
                 </div>
                 <div className="p-1.5 space-y-0.5 max-h-80 overflow-y-auto">
-                  {NAV_ITEMS.map((item) => (
+                  {allowedNavItems.map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
@@ -548,16 +554,18 @@ export default function TopBar({
                   )}
                 </div>
 
-                <div className="px-3.5 py-2.5 border-t border-slate-200/70 dark:border-emerald-300/[0.10] bg-slate-50/60 dark:bg-emerald-300/[0.025]">
-                  <Link
-                    href="/activity"
-                    onClick={() => setNotifOpen(false)}
-                    className="flex items-center justify-center gap-1 text-[11.5px] font-semibold text-indigo-600 dark:text-emerald-300 hover:underline"
-                  >
-                    View full audit stream
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
+                {canAccessPath("/user-access-control/reports/audit-security") && (
+                  <div className="px-3.5 py-2.5 border-t border-slate-200/70 dark:border-emerald-300/[0.10] bg-slate-50/60 dark:bg-emerald-300/[0.025]">
+                    <Link
+                      href="/user-access-control/reports/audit-security"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex items-center justify-center gap-1 text-[11.5px] font-semibold text-indigo-600 dark:text-emerald-300 hover:underline"
+                    >
+                      View full audit stream
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -582,17 +590,7 @@ export default function TopBar({
                 : "bg-white/85 dark:bg-emerald-300/[0.05] border-slate-200/85 dark:border-emerald-300/[0.14] hover:border-indigo-300/80 dark:hover:border-emerald-400/35"
             }`}
           >
-            <div className="relative h-7 w-7 rounded-full overflow-hidden bg-gradient-to-br from-indigo-600 to-sky-500 dark:from-[#006A4E] dark:to-emerald-500 text-white flex items-center justify-center shrink-0">
-              {user?.avatar_url ? (
-                <img
-                  src={user.avatar_url}
-                  alt={user.full_name || "User avatar"}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span className="text-[11px] font-bold tracking-tight text-white">{initials}</span>
-              )}
-            </div>
+            <UserAvatar src={user?.avatar_url} name={user?.full_name} size="xs" shape="circle" />
             <span className="hidden sm:block text-xs font-semibold text-slate-800 dark:text-emerald-50 max-w-[110px] truncate">
               {user?.full_name?.split(" ")[0] || "Admin"}
             </span>
@@ -617,17 +615,13 @@ export default function TopBar({
                 <div className="p-4 pb-3.5 bg-gradient-to-b from-slate-50/95 via-slate-50/35 to-transparent dark:from-emerald-300/[0.06] dark:via-emerald-300/[0.02] dark:to-transparent">
                   <div className="flex items-center gap-3">
                     <div className="relative h-11 w-11 shrink-0">
-                      <div className="h-11 w-11 rounded-full overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-500 to-sky-500 dark:from-[#006A4E] dark:via-emerald-600 dark:to-teal-500 flex items-center justify-center shadow-sm">
-                        {user?.avatar_url ? (
-                          <img
-                            src={user.avatar_url}
-                            alt={user.full_name || "User avatar"}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="text-[13px] font-bold text-white">{initials}</span>
-                        )}
-                      </div>
+                      <UserAvatar
+                        src={user?.avatar_url}
+                        name={user?.full_name}
+                        size="md"
+                        shape="circle"
+                        className="h-11 w-11 shadow-sm"
+                      />
                       <span
                         title="Online"
                         className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 dark:bg-emerald-400 ring-2 ring-white dark:ring-[#09201a]"
@@ -640,7 +634,7 @@ export default function TopBar({
                           {user?.full_name || "Administrator"}
                         </span>
                         <span className="inline-flex items-center rounded-full bg-indigo-50 dark:bg-emerald-500/15 border border-indigo-200/70 dark:border-emerald-400/30 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-700 dark:text-emerald-200 shrink-0">
-                          {user?.role || "admin"}
+                          {primaryRoleLabel}
                         </span>
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
@@ -682,7 +676,7 @@ export default function TopBar({
 
                     <div className="grid grid-cols-3 divide-x divide-slate-200/70 dark:divide-emerald-300/[0.09] border-t border-slate-200/70 dark:border-emerald-300/[0.09] bg-slate-50/55 dark:bg-emerald-300/[0.025]">
                       <Link
-                        href="/security"
+                        href="/settings"
                         onClick={() => setProfileOpen(false)}
                         className="py-2 px-2 text-center hover:bg-slate-100/75 dark:hover:bg-emerald-300/[0.06] transition"
                       >
@@ -694,7 +688,11 @@ export default function TopBar({
                         </div>
                       </Link>
                       <Link
-                        href="/activity"
+                        href={
+                          canAccessPath("/user-access-control/reports/audit-security")
+                            ? "/user-access-control/reports/audit-security"
+                            : "/settings"
+                        }
                         onClick={() => setProfileOpen(false)}
                         className="py-2 px-2 text-center hover:bg-slate-100/75 dark:hover:bg-emerald-300/[0.06] transition"
                       >
@@ -728,16 +726,18 @@ export default function TopBar({
                       icon: LayoutDashboard,
                     },
                     {
-                      href: "/security",
-                      label: "Security & Devices",
-                      desc: "Trusted devices & Email OTP",
+                      href: "/user-access-control",
+                      label: "User & Security Control",
+                      desc: "IAM, RBAC/ABAC, sessions & audit",
                       icon: ShieldCheck,
-                      badge: `${stats.devices} active`,
+                      badge: `${stats.devices} devices`,
                     },
                     {
-                      href: "/activity",
-                      label: "Audit & Activity",
-                      desc: "Live verification log",
+                      href: canAccessPath("/user-access-control/reports/audit-security")
+          ? "/user-access-control/reports/audit-security"
+          : "/settings",
+                      label: "Audit & Security Alerts",
+                      desc: "SHA-256 tamper-resistant audit trail",
                       icon: Activity,
                     },
                     {
@@ -746,7 +746,9 @@ export default function TopBar({
                       desc: "Identity, theme & density",
                       icon: Settings,
                     },
-                  ].map((item) => (
+                  ]
+                    .filter((item) => canAccessPath(item.href))
+                    .map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}

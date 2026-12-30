@@ -23,11 +23,6 @@ export const SPRING_NAV_PILL = {
   mass: 0.75,
 };
 
-export const TREE_TRANSITION = {
-  duration: 0.26,
-  ease: APPLE_EASE,
-};
-
 /** Apple macOS / iOS critically-damped modal spring (smooth, zero jank) */
 export const APPLE_MODAL_SPRING = {
   type: "spring" as const,
@@ -42,14 +37,6 @@ export const APPLE_SHEET_SPRING = {
   stiffness: 340,
   damping: 34,
   mass: 0.9,
-};
-
-/** Apple desktop sidebar rail spring */
-export const APPLE_SIDEBAR_SPRING = {
-  type: "spring" as const,
-  stiffness: 320,
-  damping: 32,
-  mass: 0.85,
 };
 
 /** iOS-style toggle switch knob spring */

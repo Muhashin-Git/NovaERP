@@ -1,18 +1,26 @@
+import base64
 import hashlib
 import hmac
 import secrets
+import struct
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
 from app.core.config import settings
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Argon2id is the primary password hashing algorithm; bcrypt is retained as a
+# deprecated scheme solely to transparently verify and upgrade legacy hashes.
+pwd_context = CryptContext(
+    schemes=["argon2", "bcrypt"],
+    default="argon2",
+    deprecated="auto",
+)
 
 
 def hash_password(password: str) -> str:
@@ -20,7 +28,22 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        return pwd_context.verify(plain_password, hashed_password)
+    except Exception:
+        return False
+
+
+def password_needs_rehash(hashed_password: str) -> bool:
+    try:
+        return pwd_context.needs_update(hashed_password)
+    except Exception:
+        return False
+
+
+# ---------------------------------------------------------------------------
+# Email OTP & Recovery Codes
+# ---------------------------------------------------------------------------
 
 
 def generate_otp(length: int = 6) -> str:
@@ -34,6 +57,83 @@ def hash_otp(otp: str, salt: str) -> str:
 def verify_otp_hash(otp: str, salt: str, stored_hash: str) -> bool:
     candidate = hash_otp(otp, salt)
     return secrets.compare_digest(candidate, stored_hash)
+
+
+def generate_recovery_codes(count: int = 8) -> list[str]:
+    codes: list[str] = []
+    for _ in range(count):
+        raw = secrets.token_hex(4).upper()
+        codes.append(f"{raw[:4]}-{raw[4:]}")
+    return codes
+
+
+def hash_recovery_code(code: str) -> str:
+    cleaned = code.strip().upper().replace(" ", "")
+    return hmac.new(
+        settings.SECRET_KEY.encode("utf-8"),
+        f"recovery:{cleaned}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# RFC 6238 TOTP (Authenticator App MFA)
+# ---------------------------------------------------------------------------
+
+
+def generate_totp_secret(num_bytes: int = 20) -> str:
+    return base64.b32encode(secrets.token_bytes(num_bytes)).decode("ascii").rstrip("=")
+
+
+def _totp_at(secret_b32: str, counter: int, digits: int = 6) -> str:
+    padded = secret_b32.strip().upper()
+    padded += "=" * ((8 - len(padded) % 8) % 8)
+    key = base64.b32decode(padded, casefold=True)
+    msg = struct.pack(">Q", counter)
+    digest = hmac.new(key, msg, hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    code_int = struct.unpack(">I", digest[offset : offset + 4])[0] & 0x7FFFFFFF
+    return str(code_int % (10**digits)).zfill(digits)
+
+
+def generate_totp_code(secret_b32: str, for_time: int | None = None, step: int = 30, digits: int = 6) -> str:
+    ts = int(time.time()) if for_time is None else int(for_time)
+    return _totp_at(secret_b32, ts // step, digits=digits)
+
+
+def verify_totp_code(
+    secret_b32: str,
+    code: str,
+    *,
+    for_time: int | None = None,
+    step: int = 30,
+    digits: int = 6,
+    valid_window: int = 1,
+) -> bool:
+    cleaned = (code or "").strip().replace(" ", "")
+    if not cleaned.isdigit() or len(cleaned) != digits:
+        return False
+    ts = int(time.time()) if for_time is None else int(for_time)
+    counter = ts // step
+    for delta in range(-valid_window, valid_window + 1):
+        try:
+            expected = _totp_at(secret_b32, counter + delta, digits=digits)
+        except Exception:
+            return False
+        if secrets.compare_digest(cleaned, expected):
+            return True
+    return False
+
+
+def build_totp_uri(secret_b32: str, account_name: str, issuer: str = "NovaERP") -> str:
+    label = f"{quote(issuer)}:{quote(account_name)}"
+    qs = urlencode({"secret": secret_b32, "issuer": issuer, "algorithm": "SHA1", "digits": 6, "period": 30})
+    return f"otpauth://totp/{label}?{qs}"
+
+
+# ---------------------------------------------------------------------------
+# Helpers & JWT Lifecycle
+# ---------------------------------------------------------------------------
 
 
 def mask_email(email: str) -> str:
@@ -53,6 +153,7 @@ def create_access_token(
     company_no: int = 1,
     role: str = "admin",
     expires_delta: Optional[timedelta] = None,
+    session_id: Optional[str] = None,
 ) -> str:
     now = datetime.now(timezone.utc)
     expire = now + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
@@ -66,10 +167,17 @@ def create_access_token(
         "iat": int(now.timestamp()),
         "exp": expire,
     }
+    if session_id:
+        payload["sid"] = session_id
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
-def create_refresh_token(subject: str, user_id: int, company_no: int = 1) -> str:
+def create_refresh_token(
+    subject: str,
+    user_id: int,
+    company_no: int = 1,
+    session_id: Optional[str] = None,
+) -> str:
     now = datetime.now(timezone.utc)
     expire = now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     payload = {
@@ -81,6 +189,8 @@ def create_refresh_token(subject: str, user_id: int, company_no: int = 1) -> str
         "iat": int(now.timestamp()),
         "exp": expire,
     }
+    if session_id:
+        payload["sid"] = session_id
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 

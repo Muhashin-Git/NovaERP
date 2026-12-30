@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { EASE_CURVE } from "@/config/motion";
 import { POS_CATEGORIES } from "../catalog";
-import type { PosTerminalState } from "../hooks/usePosTerminal";
+import type { PosTerminalState } from "../usePosTerminal";
 import type { PosProduct } from "../types";
 import { formatMoney } from "../utils";
 import { ProductArtwork } from "./ProductArtwork";

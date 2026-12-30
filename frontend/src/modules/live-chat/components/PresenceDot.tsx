@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { Bot } from "lucide-react";
+import { resolveMediaUrl } from "@/lib/api";
 import { getInitials } from "@/lib/format";
 import type { PresenceStatus } from "../types";
 
@@ -38,12 +40,14 @@ export function ChatAvatar({
   name,
   avatarUrl,
   presence,
+  isBot = false,
   size = "md",
   showPresence = true,
 }: {
   name: string;
   avatarUrl?: string | null;
   presence?: PresenceStatus;
+  isBot?: boolean;
   size?: "xs" | "sm" | "md" | "lg";
   showPresence?: boolean;
 }) {
@@ -56,20 +60,31 @@ export function ChatAvatar({
       ? "h-10 w-10 text-xs"
       : "h-8 w-8 text-[11px]";
 
+  const iconSize =
+    size === "xs" ? "h-3 w-3" : size === "sm" ? "h-3.5 w-3.5" : size === "lg" ? "h-5 w-5" : "h-4 w-4";
+
+  const resolvedAvatar = resolveMediaUrl(avatarUrl);
+
   return (
     <div className={`relative shrink-0 ${sizeClass}`}>
       <div
-        className={`${sizeClass} rounded-full overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-500 to-sky-500 dark:from-[#006A4E] dark:via-emerald-600 dark:to-teal-500 text-white font-bold flex items-center justify-center shadow-xs`}
+        className={`${sizeClass} rounded-full overflow-hidden text-white font-bold flex items-center justify-center shadow-xs ${
+          isBot
+            ? "bg-gradient-to-br from-violet-600 via-indigo-500 to-sky-500 dark:from-emerald-500 dark:via-teal-500 dark:to-cyan-500"
+            : "bg-gradient-to-br from-indigo-600 via-indigo-500 to-sky-500 dark:from-[#006A4E] dark:via-emerald-600 dark:to-teal-500"
+        }`}
       >
-        {avatarUrl ? (
-          <img src={avatarUrl} alt={name} className="h-full w-full object-cover" />
+        {isBot ? (
+          <Bot className={iconSize} />
+        ) : resolvedAvatar ? (
+          <img src={resolvedAvatar} alt={name} className="h-full w-full object-cover" />
         ) : (
           <span>{getInitials(name)}</span>
         )}
       </div>
       {showPresence && presence && (
         <span className="absolute -bottom-0.5 -right-0.5">
-          <PresenceDot status={presence} size={size === "xs" ? "xs" : "sm"} />
+          <PresenceDot status={isBot ? "online" : presence} size={size === "xs" ? "xs" : "sm"} />
         </span>
       )}
     </div>

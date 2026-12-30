@@ -117,7 +117,7 @@ export function StoreSetupFormModal({
       ? "HR_DEPTINFO"
       : activeTab === "store-privilege"
       ? "HR_EMPWORKINGDEPT"
-      : "HR_EMPVERIFYDEPT";
+      : undefined;
 
   return (
     <FormModalDialog

@@ -22,6 +22,7 @@ import {
   getModuleScreensByCategory,
 } from "@/modules/shared/registry";
 import type { ErpModuleKey, ErpScreenCategory } from "@/modules/shared/types";
+import { getItemPermissionCode, useAccess } from "@/providers/AccessProvider";
 
 interface ModuleScreenWorkspaceProps {
   moduleKey: ErpModuleKey;
@@ -35,9 +36,10 @@ export default function ModuleScreenWorkspace({
   slug,
 }: ModuleScreenWorkspaceProps) {
   const { toast } = useToast();
+  const { can, filterScreens } = useAccess();
   const mod = ERP_MODULE_MAP[moduleKey];
   const screen = findErpScreen(moduleKey, category, slug);
-  const siblings = getModuleScreensByCategory(moduleKey, category);
+  const siblings = filterScreens(getModuleScreensByCategory(moduleKey, category));
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "PENDING" | "VERIFIED">("ALL");
@@ -63,6 +65,9 @@ export default function ModuleScreenWorkspace({
   }
 
   const isReport = category === "reports";
+  const screenPerm = getItemPermissionCode(screen);
+  const canExport = can(screenPerm, "EXPORT");
+  const canPrimaryAction = isReport ? can(screenPerm, "PRINT") || can(screenPerm, "VIEW") : can(screenPerm, "ADD");
   const CategoryIcon =
     category === "setup"
       ? FolderCog
@@ -86,7 +91,7 @@ export default function ModuleScreenWorkspace({
   const handlePrimaryAction = () => {
     toast({
       title: `${screen.actionLabel || "Action"} · ${screen.code}`,
-      description: `${screen.label} workspace is scaffolded and ready to connect to /api/v1/${moduleKey}/${category}/${slug}.`,
+      description: `${screen.label} workspace is ready to connect to /api/v1/${moduleKey}/${category}/${slug}.`,
       variant: "info",
     });
   };
@@ -146,23 +151,27 @@ export default function ModuleScreenWorkspace({
               Module Hub
             </Link>
 
-            <button
-              type="button"
-              onClick={handleExportTemplate}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-emerald-300/[0.15] bg-white/95 dark:bg-emerald-300/[0.06] hover:border-indigo-300 dark:hover:border-emerald-400/35 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-emerald-100 transition"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
-            </button>
+            {canExport && (
+              <button
+                type="button"
+                onClick={handleExportTemplate}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 dark:border-emerald-300/[0.15] bg-white/95 dark:bg-emerald-300/[0.06] hover:border-indigo-300 dark:hover:border-emerald-400/35 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-emerald-100 transition"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export CSV
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={handlePrimaryAction}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 dark:from-emerald-500 dark:to-[#006A4E] dark:hover:from-emerald-400 dark:hover:to-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-luminous dark:shadow-luminous-emerald transition"
-            >
-              {isReport ? <Printer className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-              {screen.actionLabel || (isReport ? "Run Report" : "New Entry")}
-            </button>
+            {canPrimaryAction && (
+              <button
+                type="button"
+                onClick={handlePrimaryAction}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-indigo-600 to-indigo-700 hover:from-indigo-500 hover:to-indigo-600 dark:from-emerald-500 dark:to-[#006A4E] dark:hover:from-emerald-400 dark:hover:to-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-luminous dark:shadow-luminous-emerald transition"
+              >
+                {isReport ? <Printer className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                {screen.actionLabel || (isReport ? "Run Report" : "New Entry")}
+              </button>
+            )}
           </div>
         </div>
       </section>
@@ -285,6 +294,7 @@ export default function ModuleScreenWorkspace({
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false}
                   className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-medium transition-colors ${
                     active
                       ? "bg-gradient-to-r from-brand-100/90 via-brand-50 to-sky-50/80 dark:from-[#006A4E]/50 dark:via-emerald-500/20 dark:to-teal-500/15 text-brand-700 dark:text-emerald-50 font-semibold border border-brand-200/95 dark:border-emerald-400/35"

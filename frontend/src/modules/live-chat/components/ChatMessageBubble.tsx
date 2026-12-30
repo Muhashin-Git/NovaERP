@@ -169,6 +169,7 @@ export default function ChatMessageBubble({
               name={message.sender.full_name}
               avatarUrl={message.sender.avatar_url}
               presence={message.sender.presence}
+              isBot={message.sender.role === "bot"}
               size="sm"
             />
           ) : (
@@ -185,8 +186,13 @@ export default function ChatMessageBubble({
       >
         {/* Sender Name for Incoming Group Start */}
         {!isMine && !groupedWithPrev && (
-          <span className="ml-1 mb-1 text-[11.5px] font-semibold text-slate-600 dark:text-emerald-200/80">
-            {message.sender.full_name}
+          <span className="ml-1 mb-1 inline-flex items-center gap-1.5 text-[11.5px] font-semibold text-slate-600 dark:text-emerald-200/80">
+            <span>{message.sender.full_name}</span>
+            {message.sender.role === "bot" && (
+              <span className="rounded-full bg-indigo-100 dark:bg-emerald-500/20 px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider text-indigo-700 dark:text-emerald-200">
+                ERP Bot
+              </span>
+            )}
           </span>
         )}
 

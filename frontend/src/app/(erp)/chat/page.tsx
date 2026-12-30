@@ -1,5 +1,5 @@
 import React, { Suspense } from "react";
-import { LiveChatWorkspace } from "@/modules/live-chat";
+import LiveChatWorkspace from "@/modules/live-chat/LiveChatWorkspace";
 
 export default function LiveChatPage() {
   return (

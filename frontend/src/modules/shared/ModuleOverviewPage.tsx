@@ -12,21 +12,57 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react";
-import { ERP_MODULES, ERP_MODULE_MAP, getModuleCounts } from "@/modules/shared/registry";
+import { ERP_MODULE_MAP } from "@/modules/shared/registry";
 import type { ErpModuleKey, ErpScreenCategory } from "@/modules/shared/types";
+import { useAccess } from "@/providers/AccessProvider";
 
 export default function ModuleOverviewPage({ moduleKey }: { moduleKey: ErpModuleKey }) {
   const mod = ERP_MODULE_MAP[moduleKey];
   const Icon = mod.icon;
-  const counts = getModuleCounts(mod);
+  const { allowedModules, filterScreens } = useAccess();
 
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | ErpScreenCategory>("all");
 
   const formsGroup = mod.groups.find((g) => g.key === "forms");
   const reportsGroup = mod.groups.find((g) => g.key === "reports");
+  const hasDomainGroups = !formsGroup && !reportsGroup;
   const setupSub = formsGroup?.subGroups?.find((s) => s.key === "setup");
   const transactionSub = formsGroup?.subGroups?.find((s) => s.key === "transaction");
+
+  const allDomainItems = useMemo(
+    () => (hasDomainGroups ? filterScreens(mod.groups.flatMap((g) => g.items ?? [])) : []),
+    [filterScreens, hasDomainGroups, mod.groups]
+  );
+
+  const permittedSetup = useMemo(
+    () =>
+      hasDomainGroups
+        ? allDomainItems.filter((i) => i.category === "setup")
+        : filterScreens(setupSub?.items ?? []),
+    [allDomainItems, filterScreens, hasDomainGroups, setupSub?.items]
+  );
+  const permittedTransaction = useMemo(
+    () =>
+      hasDomainGroups
+        ? allDomainItems.filter((i) => i.category === "transaction")
+        : filterScreens(transactionSub?.items ?? []),
+    [allDomainItems, filterScreens, hasDomainGroups, transactionSub?.items]
+  );
+  const permittedReports = useMemo(
+    () =>
+      hasDomainGroups
+        ? allDomainItems.filter((i) => i.category === "reports")
+        : filterScreens(reportsGroup?.items ?? []),
+    [allDomainItems, filterScreens, hasDomainGroups, reportsGroup?.items]
+  );
+
+  const counts = {
+    setup: permittedSetup.length,
+    transaction: permittedTransaction.length,
+    reports: permittedReports.length,
+    total: permittedSetup.length + permittedTransaction.length + permittedReports.length,
+  };
 
   const filterList = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -41,9 +77,9 @@ export default function ModuleOverviewPage({ moduleKey }: { moduleKey: ErpModule
     };
   }, [query]);
 
-  const setupItems = filterList(setupSub?.items ?? []);
-  const transactionItems = filterList(transactionSub?.items ?? []);
-  const reportItems = filterList(reportsGroup?.items ?? []);
+  const setupItems = filterList(permittedSetup);
+  const transactionItems = filterList(permittedTransaction);
+  const reportItems = filterList(permittedReports);
 
   const showSetup = (activeTab === "all" || activeTab === "setup") && setupItems.length > 0;
   const showTransaction =
@@ -80,12 +116,13 @@ export default function ModuleOverviewPage({ moduleKey }: { moduleKey: ErpModule
 
           {/* Switch between ERP Modules */}
           <div className="inline-flex items-center rounded-xl bg-slate-100/90 dark:bg-emerald-300/[0.06] border border-slate-200/80 dark:border-emerald-300/[0.10] p-1 shrink-0 self-start lg:self-center">
-            {ERP_MODULES.map((item) => {
+            {allowedModules.map((item) => {
               const active = item.key === moduleKey;
               return (
                 <Link
                   key={item.key}
                   href={item.href}
+                  prefetch={false}
                   className={`rounded-lg px-3 py-1.5 text-[11.5px] font-semibold transition-all ${
                     active
                       ? "bg-white dark:bg-[#0e2d24] text-slate-900 dark:text-emerald-50 shadow-xs"
@@ -204,7 +241,67 @@ export default function ModuleOverviewPage({ moduleKey }: { moduleKey: ErpModule
         </section>
       )}
 
-      {showSetup && (
+      {/* Domain-Grouped Sections (e.g. 9-Section User & Security Control) */}
+      {hasDomainGroups &&
+        mod.groups.map((grp) => {
+          const items = filterList(
+            filterScreens(grp.items ?? []).filter(
+              (s) => activeTab === "all" || s.category === activeTab
+            )
+          );
+          if (items.length === 0) return null;
+          return (
+            <section key={grp.key} className="surface-card rounded-2xl overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-200/75 dark:border-emerald-300/[0.09] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="h-8 w-8 rounded-xl bg-indigo-50 dark:bg-emerald-500/15 border border-indigo-200/75 dark:border-emerald-400/25 flex items-center justify-center text-indigo-600 dark:text-emerald-300">
+                    <Layers className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-emerald-50">
+                      {grp.label}
+                    </h2>
+                    {grp.description && (
+                      <p className="text-[11px] text-slate-500 dark:text-emerald-200/60">
+                        {grp.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <span className="rounded-full bg-slate-100 dark:bg-emerald-300/[0.08] px-2.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-slate-600 dark:text-emerald-200">
+                  {items.length}
+                </span>
+              </div>
+              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {items.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    prefetch={false}
+                    className="group rounded-xl surface-subtle border border-slate-200/70 dark:border-emerald-300/[0.09] hover:border-indigo-300/90 dark:hover:border-emerald-400/40 hover:bg-white dark:hover:bg-emerald-300/[0.06] p-3.5 transition-all flex flex-col justify-between gap-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-mono text-[10px] font-semibold text-indigo-600 dark:text-emerald-300">
+                          {item.code}
+                        </span>
+                        <div className="text-[13px] font-semibold text-slate-900 dark:text-emerald-50 mt-0.5 leading-snug">
+                          {item.label}
+                        </div>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 text-slate-300 dark:text-emerald-300/40 group-hover:text-indigo-600 dark:group-hover:text-emerald-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0" />
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-emerald-200/60 line-clamp-2">
+                      {item.description}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+
+      {!hasDomainGroups && showSetup && (
         <section className="surface-card rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200/75 dark:border-emerald-300/[0.09] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -230,6 +327,7 @@ export default function ModuleOverviewPage({ moduleKey }: { moduleKey: ErpModule
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 className="group rounded-xl surface-subtle border border-slate-200/70 dark:border-emerald-300/[0.09] hover:border-indigo-300/90 dark:hover:border-emerald-400/40 hover:bg-white dark:hover:bg-emerald-300/[0.06] p-3.5 transition-all flex flex-col justify-between gap-2"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -252,7 +350,7 @@ export default function ModuleOverviewPage({ moduleKey }: { moduleKey: ErpModule
         </section>
       )}
 
-      {showTransaction && (
+      {!hasDomainGroups && showTransaction && (
         <section className="surface-card rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200/75 dark:border-emerald-300/[0.09] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -278,6 +376,7 @@ export default function ModuleOverviewPage({ moduleKey }: { moduleKey: ErpModule
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 className="group rounded-xl surface-subtle border border-slate-200/70 dark:border-emerald-300/[0.09] hover:border-sky-300/90 dark:hover:border-teal-400/40 hover:bg-white dark:hover:bg-emerald-300/[0.06] p-3.5 transition-all flex flex-col justify-between gap-2"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -300,7 +399,7 @@ export default function ModuleOverviewPage({ moduleKey }: { moduleKey: ErpModule
         </section>
       )}
 
-      {showReports && (
+      {!hasDomainGroups && showReports && (
         <section className="surface-card rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200/75 dark:border-emerald-300/[0.09] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -326,6 +425,7 @@ export default function ModuleOverviewPage({ moduleKey }: { moduleKey: ErpModule
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 className="group rounded-xl surface-subtle border border-slate-200/70 dark:border-emerald-300/[0.09] hover:border-emerald-300/90 dark:hover:border-emerald-400/40 hover:bg-white dark:hover:bg-emerald-300/[0.06] p-3.5 transition-all flex flex-col justify-between gap-2"
               >
                 <div className="flex items-start justify-between gap-2">

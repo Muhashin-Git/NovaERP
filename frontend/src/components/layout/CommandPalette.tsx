@@ -18,13 +18,13 @@ import {
   Sparkles,
   Sun,
 } from "lucide-react";
-import { NAV_ITEMS } from "@/config/navigation";
 import {
   APPLE_BACKDROP_VARIANTS,
   APPLE_SPOTLIGHT_VARIANTS,
 } from "@/config/motion";
 import { ModalPortal } from "@/components/ui/ModalPortal";
-import { ALL_ERP_SCREENS, ERP_MODULE_MAP } from "@/modules/shared/registry";
+import { ERP_MODULE_MAP } from "@/modules/shared/registry";
+import { useAccess } from "@/providers/AccessProvider";
 import type { ThemePreference, UiDensity } from "@/providers/ThemeProvider";
 
 interface CommandAction {
@@ -69,6 +69,7 @@ export default function CommandPalette({
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
+  const { allowedNavItems, allowedScreens } = useAccess();
 
   useEffect(() => {
     if (open) {
@@ -78,7 +79,7 @@ export default function CommandPalette({
   }, [open]);
 
   const actions = useMemo<CommandAction[]>(() => {
-    const navActions: CommandAction[] = NAV_ITEMS.map((item) => ({
+    const navActions: CommandAction[] = allowedNavItems.map((item) => ({
       id: `nav-${item.href}`,
       group: "Navigation",
       label: item.label,
@@ -192,7 +193,7 @@ export default function CommandPalette({
       },
     ];
 
-    const erpScreenActions: CommandAction[] = ALL_ERP_SCREENS.map((screen) => {
+    const erpScreenActions: CommandAction[] = allowedScreens.map((screen) => {
       const mod = ERP_MODULE_MAP[screen.moduleKey];
       const ScreenIcon =
         screen.category === "setup"
@@ -218,6 +219,8 @@ export default function CommandPalette({
 
     return [...navActions, ...erpScreenActions, ...quickActions, ...appearanceActions];
   }, [
+    allowedNavItems,
+    allowedScreens,
     density,
     onClose,
     onCopyEmail,

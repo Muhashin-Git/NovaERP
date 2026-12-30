@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { ShoppingBag } from "lucide-react";
-import { usePosTerminal } from "./hooks/usePosTerminal";
+import { usePosTerminal } from "./usePosTerminal";
 import { PosTopStrip } from "./components/PosTopStrip";
 import { ProductCatalogPane } from "./components/ProductCatalogPane";
 import { CartCheckoutPane } from "./components/CartCheckoutPane";

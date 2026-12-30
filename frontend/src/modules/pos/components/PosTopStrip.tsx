@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import {
   Clock,
+  Cloud,
+  CloudOff,
   Database,
   History,
   Maximize2,
@@ -14,7 +16,7 @@ import {
   Store,
   Wallet,
 } from "lucide-react";
-import type { PosTerminalState } from "../hooks/usePosTerminal";
+import type { PosTerminalState } from "../usePosTerminal";
 import { formatMoney } from "../utils";
 
 interface PosTopStripProps {
@@ -193,6 +195,40 @@ export function PosTopStrip({
           >
             <PlusCircle className="h-3.5 w-3.5 text-sky-600 dark:text-teal-300" />
             <span className="hidden md:inline">Custom Item</span>
+          </button>
+
+          {/* Offline-First PWA Cloud Sync Pill */}
+          <button
+            type="button"
+            onClick={() => pos.syncOfflineQueueNow(false)}
+            disabled={pos.cloudSyncing}
+            title={
+              pos.isOnline
+                ? `Online · ${pos.pendingSyncCount} receipt(s) pending cloud sync. Click to sync now.`
+                : `Offline Mode · ${pos.pendingSyncCount} receipt(s) safely queued in IndexedDB.`
+            }
+            className={`inline-flex items-center gap-1.5 h-8 rounded-xl border px-2.5 text-[11.5px] font-semibold transition disabled:opacity-60 ${
+              !pos.isOnline
+                ? "border-amber-300/90 dark:border-amber-400/40 bg-amber-50/90 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200"
+                : pos.pendingSyncCount > 0
+                ? "border-sky-300/90 dark:border-sky-400/35 bg-sky-50/90 dark:bg-sky-500/15 text-sky-700 dark:text-sky-200"
+                : "border-emerald-200/85 dark:border-emerald-400/25 bg-emerald-50/75 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-200"
+            }`}
+          >
+            {pos.cloudSyncing ? (
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+            ) : pos.isOnline ? (
+              <Cloud className="h-3.5 w-3.5" />
+            ) : (
+              <CloudOff className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden xl:inline">
+              {!pos.isOnline
+                ? `Offline (${pos.pendingSyncCount})`
+                : pos.pendingSyncCount > 0
+                ? `Sync Queue (${pos.pendingSyncCount})`
+                : "PWA Synced"}
+            </span>
           </button>
 
           {/* Read-Only ERP Master Sync */}

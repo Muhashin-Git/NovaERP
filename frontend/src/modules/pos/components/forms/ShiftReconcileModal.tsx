@@ -11,7 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { formatRelativeTime } from "@/lib/format";
-import type { PosTerminalState } from "../../hooks/usePosTerminal";
+import type { PosTerminalState } from "../../usePosTerminal";
 import { formatMoney, round2 } from "../../utils";
 import { ModalShell } from "./ModalShell";
 
